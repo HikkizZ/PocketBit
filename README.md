@@ -43,9 +43,10 @@ partida vuelve a leer los archivos.
 
 | Carpeta | Contenido |
 |---|---|
-| `data/` | Enemigos, torretas, cartas, base, fases y textos |
+| `assets/` | Gráficos y sonidos CC0 (ver `CREDITS.md`) |
+| `data/` | Enemigos, torretas, cartas, base, fases, textos y qué arte usa cada cosa |
 | `core/` | Lógica del juego, sin nodos ni dibujo |
-| `game/` | Vista del tablero |
+| `game/` | Vista del tablero y sonido |
 | `ui/` | Controles |
 | `sim/` | Bot y reporte de balance |
 | `tests/` | Pruebas y su ejecutor |
