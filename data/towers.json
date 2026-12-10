@@ -1,0 +1,20 @@
+{
+	"pulse": {
+		"hits_air": true,
+		"color": "#4fc3f7",
+		"levels": [
+			{"cost": 50,  "damage": 10, "range": 170, "cooldown": 0.5,  "projectile_speed": 700, "splash": 0},
+			{"cost": 60,  "damage": 17, "range": 185, "cooldown": 0.45, "projectile_speed": 750, "splash": 0},
+			{"cost": 110, "damage": 28, "range": 200, "cooldown": 0.4,  "projectile_speed": 800, "splash": 0}
+		]
+	},
+	"mortar": {
+		"hits_air": false,
+		"color": "#ff8a65",
+		"levels": [
+			{"cost": 90,  "damage": 24, "range": 210, "cooldown": 1.8, "projectile_speed": 380, "splash": 80},
+			{"cost": 90,  "damage": 42, "range": 225, "cooldown": 1.7, "projectile_speed": 400, "splash": 90},
+			{"cost": 160, "damage": 70, "range": 240, "cooldown": 1.6, "projectile_speed": 420, "splash": 105}
+		]
+	}
+}

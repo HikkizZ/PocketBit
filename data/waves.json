@@ -1,0 +1,11 @@
+{
+	"wave_count": 10,
+	"boss_every": 10,
+	"budget_base": 60,
+	"budget_growth": 1.18,
+	"spawn_interval": 0.7,
+	"hp_linear": 0.0,
+	"hp_growth": 1.1,
+	"clear_bonus_base": 20,
+	"clear_bonus_per_wave": 5
+}

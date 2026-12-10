@@ -1,0 +1,5 @@
+{
+	"normal":  {"hp": 40, "speed": 60,  "armor": 0, "reward": 5,  "threat": 10, "lives": 1, "min_wave": 1, "radius": 16, "color": "#8bd450"},
+	"fast":    {"hp": 24, "speed": 115, "armor": 0, "reward": 5,  "threat": 9,  "lives": 1, "min_wave": 2, "radius": 12, "color": "#ffd54f"},
+	"armored": {"hp": 90, "speed": 42,  "armor": 6, "reward": 11, "threat": 25, "lives": 2, "min_wave": 4, "radius": 22, "color": "#b0bec5"}
+}
