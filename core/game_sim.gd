@@ -42,6 +42,8 @@ var hits: Array[Dictionary] = []  # {position, amount, affinity}
 var blasts: Array[Dictionary] = []  # {position, radius, type_id}
 var arcs: Array[PackedVector2Array] = []
 var zone_attacks: Array[Dictionary] = []  # {from, ranged}
+var shots: Array[Dictionary] = []  # {type_id, direction}, one per volley
+var deaths: Array[Dictionary] = []  # {position, radius, boss}, killed by a weapon
 
 var _seed := 0
 var _locked_towers: Array = []
@@ -189,6 +191,8 @@ func _clear_events() -> void:
 	blasts.clear()
 	arcs.clear()
 	zone_attacks.clear()
+	shots.clear()
+	deaths.clear()
 
 
 func _move_enemies(delta: float) -> void:
@@ -220,6 +224,7 @@ func _fire(tower: Tower, delta: float) -> void:
 		_lock_beam(tower)
 		if not tower.beam_targets.is_empty():
 			tower.beam_left = stats.duration
+			_record_shot(tower, tower.position.direction_to(tower.beam_targets[0].position))
 		return
 	var targets: Array[Enemy] = []
 	if stats.projectiles == 1:
@@ -235,6 +240,7 @@ func _fire(tower: Tower, delta: float) -> void:
 		var shot: Projectile = _projectile_pool.acquire()
 		shot.launch(tower, targets[i % targets.size()])
 		projectiles.append(shot)
+	_record_shot(tower, tower.position.direction_to(targets[0].position))
 	tower.cooldown_left = stats.cooldown
 
 
@@ -247,6 +253,12 @@ func _fire_aimed(tower: Tower) -> void:
 		var shot: Projectile = _projectile_pool.acquire()
 		shot.launch_straight(tower, direction.rotated((i - (count - 1) / 2.0) * 0.09))
 		projectiles.append(shot)
+	_record_shot(tower, direction)
+
+
+func _record_shot(tower: Tower, direction: Vector2) -> void:
+	if record_events:
+		shots.append({"type_id": tower.type_id, "direction": direction})
 
 
 ## A beam stays on for its duration; its cooldown starts when it turns off.
@@ -378,6 +390,8 @@ func _damage(enemy: Enemy, type_id: String, amount: float, damage_type: String) 
 	if not enemy.alive:
 		kills += 1
 		add_xp(enemy.xp)
+		if record_events:
+			deaths.append({"position": enemy.position, "radius": enemy.radius, "boss": enemy.is_boss})
 	return dealt
 
 

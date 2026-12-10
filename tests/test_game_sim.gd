@@ -87,3 +87,28 @@ func test_stage_limits_the_enemies_that_appear() -> void:
 	Fixtures.run_for(sim, 3.0)
 	check(not sim.enemies.is_empty(), "something spawned")
 	check(sim.enemies.all(func(e: Enemy) -> bool: return e.type_id == "other"), "only that one")
+
+
+func test_a_volley_and_a_death_are_reported_to_the_view() -> void:
+	var sim := Fixtures.sim({"enemies": {"grunt": Fixtures.enemy({"hp": 10, "speed": 0})}})
+	sim.apply_card("new:gun")
+	sim.spawn_enemy("grunt", Vector2(360, 600))
+	sim.step()
+	check_eq(sim.shots.size(), 1, "one volley from the turret")
+	check_eq(sim.shots[0].type_id, "gun", "who fired")
+	check(sim.shots[0].direction.is_equal_approx(Vector2.UP), "towards the target")
+	check_eq(sim.deaths.size(), 1, "one death")
+	check(sim.deaths[0].position.is_equal_approx(Vector2(360, 600)), "where it died")
+	sim.step()
+	check(sim.deaths.is_empty(), "events last one step")
+
+
+func test_a_beam_reports_when_it_turns_on() -> void:
+	var sim := Fixtures.sim({"towers": {"ray": Fixtures.tower({"duration": 1.0}, {"beam": true})},
+			"enemies": {"grunt": Fixtures.enemy({"speed": 0})}})
+	sim.apply_card("new:ray")
+	sim.spawn_enemy("grunt", Vector2(360, 600))
+	sim.step()
+	check_eq(sim.shots.size(), 1, "reported once")
+	sim.step()
+	check(sim.shots.is_empty(), "not again while it burns")
