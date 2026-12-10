@@ -1,20 +1,22 @@
 extends Node2D
 ## Glues one GameSim to its view and HUD.
 
-const MAP_ID := "map_01"
+const STAGE_ID := "stage_01"
 const DESIGN_SIZE := Vector2(720, 1280)
 ## Cap per frame, so a stall slows the game down instead of freezing it.
 const MAX_STEPS_PER_FRAME := 5
+const MODE_KEYS := ["TARGET_FIRST", "TARGET_CLOSEST", "TARGET_STRONGEST"]
 
 var sim: GameSim
 var board: BoardView
 var hud: Hud
+var speed := 1
 var _pending_time := 0.0
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("#0d1020"))
-	var data := GameData.load_files(MAP_ID)
+	var data := GameData.load_files(STAGE_ID)
 	if not data.is_valid():
 		push_error("Invalid game data:\n" + "\n".join(data.errors))
 		get_tree().quit(1)
@@ -26,42 +28,66 @@ func _ready() -> void:
 	add_child(board)
 	hud = Hud.new()
 	add_child(hud)
-	hud.setup(data.towers.keys())
-	hud.build_requested.connect(func(id: String) -> void: sim.build(board.selected_slot, id))
-	hud.upgrade_requested.connect(func() -> void: sim.upgrade(board.selected_slot))
-	hud.mode_requested.connect(_cycle_mode)
-	hud.wave_requested.connect(sim.start_wave)
+	hud.setup()
+	hud.card_chosen.connect(sim.choose_card)
+	hud.speed_toggled.connect(func() -> void: speed = 3 - speed)
 	hud.restart_requested.connect(get_tree().reload_current_scene)
 
-	get_viewport().size_changed.connect(_center_board)
-	_center_board()
+	get_viewport().size_changed.connect(_place_board)
+	_place_board()
 
 
 func _process(delta: float) -> void:
 	if sim == null:
 		return
-	_pending_time = minf(_pending_time + delta, GameSim.TICK * MAX_STEPS_PER_FRAME)
-	while _pending_time >= GameSim.TICK:
+	if sim.phase != GameSim.Phase.PLAYING:
+		_release_aim()
+		_pending_time = 0.0
+	_pending_time = minf(_pending_time + delta * speed,
+			GameSim.TICK * MAX_STEPS_PER_FRAME * speed)
+	while _pending_time >= GameSim.TICK and sim.phase == GameSim.Phase.PLAYING:
 		_pending_time -= GameSim.TICK
 		sim.step()
-		for impact in sim.impacts:
-			board.add_impact(impact)
-	hud.refresh(sim, board.selected_slot)
+		board.consume_events()
+	hud.refresh(sim, delta, speed)
 
 
-## Touches arrive here as mouse clicks (Godot emulates the mouse from touch).
+## Holding aims; tapping a turret changes its target. Touches arrive as mouse events.
 func _unhandled_input(event: InputEvent) -> void:
-	var click := event as InputEventMouseButton
-	if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		var local := board.make_input_local(click) as InputEventMouseButton
-		board.selected_slot = board.slot_at(local.position)
+	if sim == null or sim.phase != GameSim.Phase.PLAYING:
+		return
+	var local := board.make_input_local(event)
+	if local is InputEventMouseButton and local.button_index == MOUSE_BUTTON_LEFT:
+		if not local.pressed:
+			_release_aim()
+			return
+		var slot := board.turret_at(local.position)
+		if slot >= 0:
+			_cycle_mode(slot)
+		else:
+			_aim_at(local.position)
+	elif local is InputEventMouseMotion and board.aim != null:
+		_aim_at(local.position)
 
 
-func _cycle_mode() -> void:
-	var tower := sim.towers[board.selected_slot]
-	sim.set_target_mode(board.selected_slot, (tower.mode + 1) % Tower.Mode.size() as Tower.Mode)
+func _aim_at(point: Vector2) -> void:
+	board.aim = point
+	sim.aim_at(point)
 
 
-## The window can be taller or wider than the design size (stretch aspect "expand").
-func _center_board() -> void:
-	board.position = (get_viewport_rect().size - DESIGN_SIZE) / 2.0
+func _release_aim() -> void:
+	board.aim = null
+	sim.stop_aim()
+
+
+func _cycle_mode(slot: int) -> void:
+	var tower := sim.towers[slot]
+	sim.set_target_mode(slot, (tower.mode + 1) % Tower.Mode.size() as Tower.Mode)
+	hud.show_toast(tr("TURRET_INFO") % [tr("TOWER_" + tower.type_id.to_upper()), tower.level,
+			tr(MODE_KEYS[tower.mode])])
+
+
+## The platforms stay at the bottom edge on screens taller or wider than the design.
+func _place_board() -> void:
+	var view := get_viewport_rect().size
+	board.position = Vector2((view.x - DESIGN_SIZE.x) / 2.0, view.y - DESIGN_SIZE.y)

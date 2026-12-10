@@ -1,19 +1,75 @@
 keys,en,es
-TOWER_PULSE,Pulse Cannon,Cañón de Pulso
-TOWER_MORTAR,Plasma Mortar,Mortero de Plasma
-HUD_LIVES,Lives: %d,Vidas: %d
-HUD_CREDITS,Credits: %d,Créditos: %d
-HUD_WAVE,Wave %d/%d,Oleada %d/%d
-HINT_SELECT,Tap a platform to build,Toca una plataforma para construir
-HINT_CHOOSE,Choose a turret,Elige una torreta
-INFO_TOWER,%s · level %d,%s · nivel %d
-BTN_BUILD,%s (%d),%s (%d)
-BTN_UPGRADE,Upgrade (%d),Mejorar (%d)
-BTN_MAX_LEVEL,Max level,Nivel máximo
-BTN_START_WAVE,Start wave,Lanzar oleada
-BTN_RESTART,Play again,Jugar otra vez
-TARGET_FIRST,Target: first,Objetivo: primero
-TARGET_CLOSEST,Target: closest,Objetivo: más cercano
-TARGET_STRONGEST,Target: strongest,Objetivo: más fuerte
+STAGE,Stage %d,Fase %d
+LEVEL,Lv.%d,Nv.%d
+LEVEL_UP,Level %d! Choose a card,¡Nivel %d! Elige una carta
 MSG_WON,The bastion holds. Victory!,El bastión resiste. ¡Victoria!
 MSG_LOST,The bastion has fallen.,El bastión ha caído.
+RUN_SUMMARY,Level %d · %d kills · %s,Nivel %d · %d bajas · %s
+BTN_RESTART,Play again,Jugar otra vez
+TURRET_INFO,%s · level %d · %s,%s · nivel %d · %s
+TARGET_FIRST,target: lowest,objetivo: más abajo
+TARGET_CLOSEST,target: closest,objetivo: más cercano
+TARGET_STRONGEST,target: strongest,objetivo: más fuerte
+TOWER_PULSE,Pulse Cannon,Cañón de Pulso
+TOWER_MORTAR,Plasma Mortar,Mortero de Plasma
+TOWER_MISSILE,Missile Rack,Lanzamisiles
+TOWER_CRYO,Cryo Emitter,Emisor Criogénico
+TOWER_ARC,Arc Coil,Bobina de Arco
+TOWER_LASER,Beam Laser,Láser de Haz
+DESC_PULSE,Fast single shots,Disparos rápidos a un objetivo
+DESC_MORTAR,Slow shells that hit an area,Obuses lentos con daño en área
+DESC_MISSILE,"Long range, stronger against shooters","Largo alcance, fuerte contra los que disparan"
+DESC_CRYO,Slows enemies down,Ralentiza a los enemigos
+DESC_ARC,Jumps between enemies,Salta de un enemigo a otro
+DESC_LASER,Continuous beam with a recharge,Haz continuo que luego recarga
+TARGET_ALL,All turrets,Todas las torretas
+TARGET_CHARACTER,Defender,Defensor
+TARGET_ZONE,Bastion,Bastión
+NEW_TURRET,New turret,Torreta nueva
+TURRET_LEVEL,Upgrade to level %d,Subir a nivel %d
+DAMAGE_TYPE,Damage: %s,Daño: %s
+TYPE_KINETIC,kinetic,cinético
+TYPE_EXPLOSIVE,explosive,explosivo
+TYPE_CRYO,cold,frío
+TYPE_ELECTRIC,electric,eléctrico
+TYPE_LASER,laser,láser
+STAT_DAMAGE,Damage %s,Daño %s
+STAT_FIRE_RATE,Fire rate %s,Cadencia %s
+STAT_RANGE,Range %s,Alcance %s
+STAT_PROJECTILES,Shots %s,Disparos %s
+STAT_SPLASH,Blast area %s,Área de explosión %s
+STAT_DURATION,Beam duration %s,Duración del haz %s
+STAT_SLOW,Slow %s,Ralentización %s
+STAT_CHAINS,Jumps %s,Saltos %s
+STAT_ZONE_MAX_HP,Max integrity %s,Integridad máxima %s
+STAT_ZONE_REPAIR,Repair %s,Reparación %s
+CARD_CALIBRATION,Calibration,Calibración
+CARD_OPTICS,Long Optics,Óptica de largo alcance
+CARD_ENGINES,Engine Overdrive,Sobrecarga de motores
+CARD_OVERLOAD,Heavy Load,Carga pesada
+CARD_FRENZY,Frenzy,Frenesí
+CARD_TWIN_BARREL,Twin Barrel,Doble boca
+CARD_HARD_ROUNDS,Hard Rounds,Balas endurecidas
+CARD_RAPID_FEED,Rapid Feed,Alimentación rápida
+CARD_WIDE_BLAST,Wide Blast,Onda amplia
+CARD_HEAVY_SHELL,Heavy Shell,Obús pesado
+CARD_CLUSTER,Cluster Shells,Obuses de racimo
+CARD_SALVO,Salvo,Salva
+CARD_WARHEAD,Bigger Warheads,Ojivas reforzadas
+CARD_GUIDANCE,Quick Guidance,Guiado veloz
+CARD_DEEP_FREEZE,Deep Freeze,Congelación profunda
+CARD_COLD_PUMPS,Cold Pumps,Bombas de frío
+CARD_SPLIT_NOZZLE,Split Nozzle,Boquilla dividida
+CARD_EXTRA_JUMP,Long Chain,Cadena larga
+CARD_HIGH_VOLTAGE,High Voltage,Alto voltaje
+CARD_CAPACITORS,Capacitors,Condensadores
+CARD_STABLE_LENS,Stable Lens,Lente estable
+CARD_FOCUS_CRYSTAL,Focus Crystal,Cristal concentrador
+CARD_HEAT_SINK,Heat Sink,Disipador
+CARD_PRISM,Prism,Prisma
+CARD_MARKSMAN,Marksman,Puntería
+CARD_QUICK_HANDS,Quick Hands,Manos rápidas
+CARD_DOUBLE_SHOT,Double Shot,Tiro doble
+CARD_PLATING,Hull Plating,Blindaje del casco
+CARD_REPAIR_CREW,Repair Crew,Cuadrilla de reparación
+CARD_LAST_STAND,Last Stand,Última defensa

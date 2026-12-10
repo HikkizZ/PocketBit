@@ -1,28 +1,39 @@
 class_name Hud
 extends CanvasLayer
-## Minimal in-game controls. Emits requests; main.gd applies them to the sim.
+## Clock, level bar, speed button, card choice and end screen.
 
-signal build_requested(tower_type_id: String)
-signal upgrade_requested
-signal mode_requested
-signal wave_requested
+signal card_chosen(index: int)
+signal speed_toggled
 signal restart_requested
 
-const BUTTON_HEIGHT := 88.0
-const MODE_KEYS := ["TARGET_FIRST", "TARGET_CLOSEST", "TARGET_STRONGEST"]
+## Cards ignore taps for a moment, so a finger that was aiming does not pick one.
+const CARD_GUARD := 0.45
+const RARITY_COLORS := {"common": Color("#b0bec5"), "rare": Color("#64b5f6"),
+		"epic": Color("#ce93d8"), "turret": Color("#ffd54f")}
+const GOOD := Color("#81c784")
+const BAD := Color("#e57373")
 
-var lives_label: Label
-var credits_label: Label
-var wave_label: Label
-var info_label: Label
-var build_buttons: Dictionary = {}  # tower type id -> Button
-var upgrade_button: Button
-var mode_button: Button
-var wave_button: Button
+var stage_label: Label
+var clock_label: Label
+var level_label: Label
+var xp_bar: ProgressBar
+var speed_button: Button
+var toast: Label
+var card_layer: Control
+var card_title: Label
+var card_buttons: Array[Button] = []
+var end_layer: Control
+var end_label: Label
+var summary_label: Label
 var restart_button: Button
 
+var _card_box: VBoxContainer
+var _shown_offer: Array[String] = []
+var _guard_left := 0.0
+var _toast_left := 0.0
 
-func setup(tower_type_ids: Array) -> void:
+
+func setup() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -30,98 +41,172 @@ func setup(tower_type_ids: Array) -> void:
 	theme.default_font_size = 28
 	root.theme = theme
 	add_child(root)
-
-	var top_panel := PanelContainer.new()
-	top_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	var top_style := StyleBoxFlat.new()
-	top_style.bg_color = Color(0.08, 0.09, 0.14, 0.9)
-	top_style.content_margin_left = 20.0
-	top_style.content_margin_right = 20.0
-	top_panel.add_theme_stylebox_override("panel", top_style)
-	root.add_child(top_panel)
-	var top := HBoxContainer.new()
-	top.custom_minimum_size.y = BUTTON_HEIGHT * 0.75
-	top_panel.add_child(top)
-	lives_label = _label(top, HORIZONTAL_ALIGNMENT_LEFT)
-	wave_label = _label(top, HORIZONTAL_ALIGNMENT_CENTER)
-	credits_label = _label(top, HORIZONTAL_ALIGNMENT_RIGHT)
-
-	var bottom := VBoxContainer.new()
-	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
-	bottom.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	root.add_child(bottom)
-	info_label = _label(bottom, HORIZONTAL_ALIGNMENT_CENTER)
-
-	var tower_row := HBoxContainer.new()
-	tower_row.custom_minimum_size.y = BUTTON_HEIGHT
-	bottom.add_child(tower_row)
-	for id: String in tower_type_ids:
-		build_buttons[id] = _button(tower_row, build_requested.emit.bind(id))
-	upgrade_button = _button(tower_row, upgrade_requested.emit)
-	mode_button = _button(tower_row, mode_requested.emit)
-
-	var run_row := HBoxContainer.new()
-	bottom.add_child(run_row)
-	wave_button = _button(run_row, wave_requested.emit)
-	restart_button = _button(run_row, restart_requested.emit)
+	_build_top(root)
+	toast = _label(root, 26)
+	toast.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 20)
+	toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_build_cards(root)
+	_build_end(root)
 
 
-func refresh(sim: GameSim, selected_slot: int) -> void:
-	lives_label.text = tr("HUD_LIVES") % sim.economy.lives
-	credits_label.text = tr("HUD_CREDITS") % sim.economy.credits
-	wave_label.text = tr("HUD_WAVE") % [sim.wave, sim.wave_count()]
-
-	var over := sim.is_over()
-	var tower: Tower = sim.towers[selected_slot] if selected_slot >= 0 else null
-	var empty_slot := selected_slot >= 0 and tower == null and not over
-
-	for id: String in build_buttons:
-		var button: Button = build_buttons[id]
-		button.visible = empty_slot
-		button.text = tr("BTN_BUILD") % [_tower_name(id), sim.build_cost(id)]
-		button.disabled = sim.economy.credits < sim.build_cost(id)
-
-	upgrade_button.visible = tower != null and not over
-	mode_button.visible = upgrade_button.visible
-	if tower != null:
-		upgrade_button.text = (tr("BTN_UPGRADE") % tower.upgrade_cost()
-				if tower.can_upgrade() else tr("BTN_MAX_LEVEL"))
-		upgrade_button.disabled = (not tower.can_upgrade()
-				or sim.economy.credits < tower.upgrade_cost())
-		mode_button.text = tr(MODE_KEYS[tower.mode])
-
-	wave_button.visible = not over
-	wave_button.disabled = sim.phase != GameSim.Phase.BUILD
-	wave_button.text = tr("BTN_START_WAVE")
-	restart_button.visible = over
-	restart_button.text = tr("BTN_RESTART")
-
-	if over:
-		info_label.text = tr("MSG_WON") if sim.phase == GameSim.Phase.WON else tr("MSG_LOST")
-	elif tower != null:
-		info_label.text = tr("INFO_TOWER") % [_tower_name(tower.type_id), tower.level]
-	else:
-		info_label.text = tr("HINT_CHOOSE") if empty_slot else tr("HINT_SELECT")
+func show_toast(text: String) -> void:
+	toast.text = text
+	_toast_left = 2.0
 
 
-func _tower_name(id: String) -> String:
-	return tr("TOWER_" + id.to_upper())
+func refresh(sim: GameSim, delta: float, speed: int) -> void:
+	stage_label.text = tr("STAGE") % 1
+	clock_label.text = "%s / %s" % [_clock(sim.time), _clock(sim.data.stage.duration)]
+	level_label.text = tr("LEVEL") % sim.level
+	xp_bar.max_value = sim.xp_needed(sim.level)
+	xp_bar.value = xp_bar.max_value if sim.level >= sim.level_cap() else sim.xp
+	speed_button.text = "x%d" % speed
+
+	_toast_left -= delta
+	toast.visible = _toast_left > 0.0
+
+	_refresh_cards(sim, delta)
+	end_layer.visible = sim.is_over()
+	if sim.is_over():
+		end_label.text = tr("MSG_WON") if sim.phase == GameSim.Phase.WON else tr("MSG_LOST")
+		summary_label.text = tr("RUN_SUMMARY") % [sim.level, sim.kills, _clock(sim.time)]
+		restart_button.text = tr("BTN_RESTART")
 
 
-func _label(parent: Control, alignment: HorizontalAlignment) -> Label:
+func _refresh_cards(sim: GameSim, delta: float) -> void:
+	card_layer.visible = sim.phase == GameSim.Phase.CHOOSING
+	if not card_layer.visible:
+		_shown_offer.clear()
+		return
+	if sim.offer != _shown_offer:
+		_shown_offer = sim.offer.duplicate()
+		_guard_left = CARD_GUARD
+		card_title.text = tr("LEVEL_UP") % sim.level
+		_fill_cards(sim)
+	_guard_left -= delta
+	for button in card_buttons:
+		button.disabled = _guard_left > 0.0
+
+
+func _fill_cards(sim: GameSim) -> void:
+	for button in card_buttons:
+		_card_box.remove_child(button)
+		button.queue_free()
+	card_buttons.clear()
+	for i in sim.offer.size():
+		var card := CardText.describe(sim, sim.offer[i])
+		var button := Button.new()
+		button.custom_minimum_size.y = 220.0
+		button.focus_mode = Control.FOCUS_NONE
+		button.pressed.connect(card_chosen.emit.bind(i))
+		_card_box.add_child(button)
+		card_buttons.append(button)
+
+		var lines := VBoxContainer.new()
+		lines.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 14)
+		lines.alignment = BoxContainer.ALIGNMENT_CENTER
+		lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		button.add_child(lines)
+		_label(lines, 34, RARITY_COLORS[card.rarity]).text = card.title
+		_label(lines, 22, Color("#90a4ae")).text = card.subtitle
+		for line: Dictionary in card.lines:
+			_label(lines, 26, GOOD if line.good else BAD).text = line.text
+
+
+func _build_top(root: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.08, 0.09, 0.14, 0.85)
+	style.set_content_margin_all(14.0)
+	panel.add_theme_stylebox_override("panel", style)
+	root.add_child(panel)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	panel.add_child(row)
+	speed_button = Button.new()
+	speed_button.custom_minimum_size = Vector2(88, 88)
+	speed_button.focus_mode = Control.FOCUS_NONE
+	speed_button.pressed.connect(speed_toggled.emit)
+	row.add_child(speed_button)
+
+	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(column)
+	var titles := HBoxContainer.new()
+	column.add_child(titles)
+	stage_label = _label(titles, 28)
+	stage_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clock_label = _label(titles, 28)
+	clock_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	var bar_row := HBoxContainer.new()
+	column.add_child(bar_row)
+	level_label = _label(bar_row, 24)
+	xp_bar = ProgressBar.new()
+	xp_bar.show_percentage = false
+	xp_bar.custom_minimum_size.y = 22.0
+	xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	xp_bar.add_theme_stylebox_override("background", _flat(Color("#24304a")))
+	xp_bar.add_theme_stylebox_override("fill", _flat(Color("#4dd0e1")))
+	bar_row.add_child(xp_bar)
+
+
+func _flat(color: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(6)
+	return style
+
+
+func _build_cards(root: Control) -> void:
+	card_layer = _overlay(root)
+	_card_box = VBoxContainer.new()
+	_card_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
+	_card_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_card_box.add_theme_constant_override("separation", 22)
+	card_layer.add_child(_card_box)
+	card_title = _label(_card_box, 38)
+
+
+func _build_end(root: Control) -> void:
+	end_layer = _overlay(root)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 30)
+	end_layer.add_child(box)
+	end_label = _label(box, 40)
+	summary_label = _label(box, 28)
+	restart_button = Button.new()
+	restart_button.custom_minimum_size.y = 100.0
+	restart_button.focus_mode = Control.FOCUS_NONE
+	restart_button.pressed.connect(restart_requested.emit)
+	box.add_child(restart_button)
+
+
+## A dimmed full-screen layer that swallows every tap.
+func _overlay(root: Control) -> Control:
+	var layer := ColorRect.new()
+	layer.color = Color(0.02, 0.03, 0.07, 0.82)
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.visible = false
+	root.add_child(layer)
+	return layer
+
+
+func _label(parent: Node, font_size: int, color := Color.WHITE) -> Label:
 	var label := Label.new()
-	label.horizontal_alignment = alignment
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(label)
 	return label
 
 
-func _button(parent: Control, on_pressed: Callable) -> Button:
-	var button := Button.new()
-	button.custom_minimum_size.y = BUTTON_HEIGHT
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.focus_mode = Control.FOCUS_NONE
-	button.clip_text = true
-	button.pressed.connect(on_pressed)
-	parent.add_child(button)
-	return button
+func _clock(seconds: float) -> String:
+	return "%02d:%02d" % [int(seconds) / 60, int(seconds) % 60]
