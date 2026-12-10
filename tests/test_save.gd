@@ -59,6 +59,16 @@ func test_damaged_file_falls_back_to_the_backup() -> void:
 	_cleanup(path)
 
 
+func test_a_save_interrupted_between_renames_is_recovered() -> void:
+	var path := _path("interrupted")
+	_write_text(path + ".bak", JSON.stringify({"version": 1, "cores": 10}))
+	_write_text(path + ".tmp", JSON.stringify({"version": 1, "cores": 30}))
+	check_eq(SaveGame.load_from(path).cores, 30, "the complete new file wins")
+	_write_text(path + ".tmp", "{\"version\": 1, \"cor")
+	check_eq(SaveGame.load_from(path).cores, 10, "a half-written one is skipped")
+	_cleanup(path)
+
+
 func test_old_or_odd_fields_use_defaults() -> void:
 	var path := _path("old")
 	_write_text(path, JSON.stringify({"version": 0, "cores": 7, "tree": "none",

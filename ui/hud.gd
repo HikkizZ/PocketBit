@@ -80,14 +80,14 @@ func refresh(sim: GameSim, delta: float, speed: int, paused: bool) -> void:
 	_toast_left -= delta
 	toast.visible = _toast_left > 0.0
 
-	_refresh_cards(sim, delta)
+	_refresh_cards(sim, delta, paused)
 	end_layer.visible = sim.is_over()
 	if sim.is_over():
 		end_label.text = tr("MSG_WON") if sim.phase == GameSim.Phase.WON else tr("MSG_LOST")
 		summary_label.text = tr("RUN_SUMMARY") % [sim.level, sim.kills, format_clock(sim.time)]
 
 
-func _refresh_cards(sim: GameSim, delta: float) -> void:
+func _refresh_cards(sim: GameSim, delta: float, paused: bool) -> void:
 	card_layer.visible = sim.phase == GameSim.Phase.CHOOSING
 	if not card_layer.visible:
 		_shown_offer.clear()
@@ -97,7 +97,8 @@ func _refresh_cards(sim: GameSim, delta: float) -> void:
 		_guard_left = CARD_GUARD
 		card_title.text = tr("LEVEL_UP") % sim.level
 		_fill_cards(sim)
-	_guard_left -= delta
+	# Resuming from pause guards again, so a double tap cannot pick a card.
+	_guard_left = CARD_GUARD if paused else _guard_left - delta
 	for button in card_buttons:
 		button.disabled = _guard_left > 0.0
 

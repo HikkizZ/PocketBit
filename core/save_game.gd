@@ -17,11 +17,14 @@ var read_only := false
 var _path := PATH
 
 
-## Reads `path`, falling back to its backup and then to a new game.
+## Reads `path`, falling back to what an interrupted save left, then to a new game.
 static func load_from(path := PATH) -> SaveGame:
 	var save := SaveGame.new()
 	save._path = path
 	var stored: Variant = _read(path)
+	# With no main file, a complete temporary one is newer than the backup.
+	if stored == null and not FileAccess.file_exists(path):
+		stored = _read(path + ".tmp")
 	if stored == null:
 		stored = _read(path + ".bak")
 	if stored != null:
