@@ -1,10 +1,12 @@
 class_name Hud
 extends CanvasLayer
-## Clock, level bar, speed button, card choice and end screen.
+## Clock, level bar, buttons, card choice, pause and end screen.
 
 signal card_chosen(index: int)
 signal speed_toggled
 signal restart_requested
+signal exit_requested
+signal pause_toggled
 
 ## Cards ignore taps for a moment, so a finger that was aiming does not pick one.
 const CARD_GUARD := 0.45
@@ -26,6 +28,12 @@ var end_layer: Control
 var end_label: Label
 var summary_label: Label
 var restart_button: Button
+var result_label: Label
+var exit_button: Button
+var pause_button: Button
+var pause_layer: Control
+var resume_button: Button
+var abandon_button: Button
 
 var _card_box: VBoxContainer
 var _shown_offer: Array[String] = []
@@ -33,7 +41,7 @@ var _guard_left := 0.0
 var _toast_left := 0.0
 
 
-func setup() -> void:
+func setup(title: String) -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -45,8 +53,14 @@ func setup() -> void:
 	toast = _label(root, 26)
 	toast.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 20)
 	toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	stage_label.text = title
 	_build_cards(root)
+	_build_pause(root)
 	_build_end(root)
+
+
+func set_result(text: String) -> void:
+	result_label.text = text
 
 
 func show_toast(text: String) -> void:
@@ -54,9 +68,10 @@ func show_toast(text: String) -> void:
 	_toast_left = 2.0
 
 
-func refresh(sim: GameSim, delta: float, speed: int) -> void:
-	stage_label.text = tr("STAGE") % 1
-	clock_label.text = "%s / %s" % [_clock(sim.time), _clock(sim.data.stage.duration)]
+func refresh(sim: GameSim, delta: float, speed: int, paused: bool) -> void:
+	clock_label.text = (format_clock(sim.time) if sim.is_endless()
+			else "%s / %s" % [format_clock(sim.time), format_clock(sim.data.stage.duration)])
+	pause_layer.visible = paused
 	level_label.text = tr("LEVEL") % sim.level
 	xp_bar.max_value = sim.xp_needed(sim.level)
 	xp_bar.value = xp_bar.max_value if sim.level >= sim.level_cap() else sim.xp
@@ -69,8 +84,7 @@ func refresh(sim: GameSim, delta: float, speed: int) -> void:
 	end_layer.visible = sim.is_over()
 	if sim.is_over():
 		end_label.text = tr("MSG_WON") if sim.phase == GameSim.Phase.WON else tr("MSG_LOST")
-		summary_label.text = tr("RUN_SUMMARY") % [sim.level, sim.kills, _clock(sim.time)]
-		restart_button.text = tr("BTN_RESTART")
+		summary_label.text = tr("RUN_SUMMARY") % [sim.level, sim.kills, format_clock(sim.time)]
 
 
 func _refresh_cards(sim: GameSim, delta: float) -> void:
@@ -159,6 +173,13 @@ func _build_top(root: Control) -> void:
 	xp_bar.add_theme_stylebox_override("fill", _flat(Color("#4dd0e1")))
 	bar_row.add_child(xp_bar)
 
+	pause_button = Button.new()
+	pause_button.text = "II"
+	pause_button.custom_minimum_size = Vector2(88, 88)
+	pause_button.focus_mode = Control.FOCUS_NONE
+	pause_button.pressed.connect(pause_toggled.emit)
+	row.add_child(pause_button)
+
 
 func _flat(color: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -186,11 +207,31 @@ func _build_end(root: Control) -> void:
 	end_layer.add_child(box)
 	end_label = _label(box, 40)
 	summary_label = _label(box, 28)
-	restart_button = Button.new()
-	restart_button.custom_minimum_size.y = 100.0
-	restart_button.focus_mode = Control.FOCUS_NONE
-	restart_button.pressed.connect(restart_requested.emit)
-	box.add_child(restart_button)
+	result_label = _label(box, 30, Color("#ffd54f"))
+	restart_button = _menu_button(box, "BTN_RESTART", restart_requested.emit)
+	exit_button = _menu_button(box, "BTN_MENU", exit_requested.emit)
+
+
+func _build_pause(root: Control) -> void:
+	pause_layer = _overlay(root)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 60)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 30)
+	pause_layer.add_child(box)
+	_label(box, 40).text = tr("PAUSED")
+	resume_button = _menu_button(box, "BTN_RESUME", pause_toggled.emit)
+	abandon_button = _menu_button(box, "BTN_ABANDON", exit_requested.emit)
+
+
+func _menu_button(parent: Node, key: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = tr(key)
+	button.custom_minimum_size.y = 100.0
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
 
 
 ## A dimmed full-screen layer that swallows every tap.
@@ -214,5 +255,5 @@ func _label(parent: Node, font_size: int, color := Color.WHITE) -> Label:
 	return label
 
 
-func _clock(seconds: float) -> String:
+static func format_clock(seconds: float) -> String:
 	return "%02d:%02d" % [int(seconds) / 60, int(seconds) % 60]

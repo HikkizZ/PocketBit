@@ -73,3 +73,39 @@ CARD_DOUBLE_SHOT,Double Shot,Tiro doble
 CARD_PLATING,Hull Plating,Blindaje del casco
 CARD_REPAIR_CREW,Repair Crew,Cuadrilla de reparación
 CARD_LAST_STAND,Last Stand,Última defensa
+BTN_MENU,Menu,Menú
+BTN_BACK,Back,Volver
+BTN_RESUME,Resume,Continuar
+BTN_ABANDON,Abandon run (no reward),Abandonar partida (sin recompensa)
+PAUSED,Paused,En pausa
+MENU_CAMPAIGN,Campaign,Campaña
+MENU_ENDLESS,Endless,Infinito
+MENU_DAILY,Daily challenge,Desafío diario
+MENU_TREE,Upgrade tree,Árbol de mejoras
+CORES,Cores: %d,Núcleos: %d
+CORES_EARNED,+%d cores,+%d núcleos
+ENDLESS_LOCKED,Win stage 3 to unlock,Gana la fase 3 para abrirlo
+BEST_TIME,Best time %s,Mejor tiempo %s
+BEST_TODAY,Best today: %d,Mejor de hoy: %d
+SCORE,Score: %d,Puntos: %d
+NEW_BEST,New best of the day!,¡Nuevo récord del día!
+NODE_COMPLETE,Complete,Completo
+NODE_NEEDS,Needs %s,Requiere %s
+NODE_UNLOCK_MISSILE,Missile Rack,Lanzamisiles
+NODE_UNLOCK_MISSILE_DESC,The turret appears in your cards,La torreta aparece en tus cartas
+NODE_UNLOCK_LASER,Beam Laser,Láser de Haz
+NODE_UNLOCK_LASER_DESC,The turret appears in your cards,La torreta aparece en tus cartas
+NODE_SLOT_5,Fifth platform,Quinta plataforma
+NODE_SLOT_5_DESC,Room for one more turret,Sitio para una torreta más
+NODE_SLOT_6,Sixth platform,Sexta plataforma
+NODE_SLOT_6_DESC,Room for one more turret,Sitio para una torreta más
+NODE_POWER,Turret power,Potencia de torretas
+NODE_POWER_DESC,+5% turret damage per level,+5% de daño de torretas por nivel
+NODE_AIM,Marksmanship,Puntería del defensor
+NODE_AIM_DESC,+10% defender damage per level,+10% de daño del defensor por nivel
+NODE_HULL,Reinforced hull,Casco reforzado
+NODE_HULL_DESC,+100 bastion integrity per level,+100 de integridad del bastión por nivel
+NODE_STUDY,Field study,Estudio de campo
+NODE_STUDY_DESC,+5% experience per level,+5% de experiencia por nivel
+NODE_SALVAGE,Salvage,Recuperación
+NODE_SALVAGE_DESC,+10% cores per level,+10% de núcleos por nivel

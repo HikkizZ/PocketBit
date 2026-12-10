@@ -45,3 +45,10 @@ func test_turret_cards() -> void:
 	sim.apply_card("new:arc")
 	var upgrade := CardText.describe(sim, "level:arc")
 	check(upgrade.lines.size() >= 3, "damage, fire rate and jumps")
+
+
+func test_every_tree_node_has_its_text() -> void:
+	var keys := _keys()
+	for id: String in Progression.load_defs().tree:
+		check("NODE_" + id.to_upper() in keys, "name of " + id)
+		check("NODE_" + id.to_upper() + "_DESC" in keys, "description of " + id)

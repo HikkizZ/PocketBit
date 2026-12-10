@@ -1,93 +1,106 @@
 extends Node2D
-## Glues one GameSim to its view and HUD.
+## The app: switches between the menu and a match, and keeps the save.
 
-const STAGE_ID := "stage_01"
-const DESIGN_SIZE := Vector2(720, 1280)
-## Cap per frame, so a stall slows the game down instead of freezing it.
-const MAX_STEPS_PER_FRAME := 5
-const MODE_KEYS := ["TARGET_FIRST", "TARGET_CLOSEST", "TARGET_STRONGEST"]
+## Replaced by the play-through script, so it never touches real progress.
+var save_path := SaveGame.PATH
+var progression: Progression
+var menu: Menu
+var game: Match
 
-var sim: GameSim
-var board: BoardView
-var hud: Hud
-var speed := 1
-var _pending_time := 0.0
+var _mode := ""  # "campaign", "endless" or "daily"
+var _stage_id := ""
+var _date := ""
 
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("#0d1020"))
-	var data := GameData.load_files(STAGE_ID)
+	# The back button navigates instead of closing the app.
+	get_tree().quit_on_go_back = false
+	progression = Progression.new(Progression.load_defs(), SaveGame.load_from(save_path))
+	_open_menu("home")
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if game != null:
+		game.toggle_pause()
+	elif menu.screen != "home":
+		menu.open("home")
+	else:
+		get_tree().quit()
+
+
+func _open_menu(screen: String) -> void:
+	_close_match()
+	menu = Menu.new()
+	add_child(menu)
+	menu.setup(progression)
+	menu.open(screen)
+	menu.stage_chosen.connect(_start.bind("campaign"))
+	menu.endless_chosen.connect(_start.bind("endless", "endless"))
+	menu.daily_chosen.connect(_start.bind("daily", "daily"))
+	menu.purchased.connect(progression.save.write)
+
+
+func _start(stage_id: String, mode: String) -> void:
+	var data := GameData.load_files(stage_id)
 	if not data.is_valid():
 		push_error("Invalid game data:\n" + "\n".join(data.errors))
-		get_tree().quit(1)
 		return
-	sim = GameSim.new(data, randi())
+	_mode = mode
+	_stage_id = stage_id
+	_date = Time.get_date_string_from_system()
+	var run_seed := Progression.daily_seed(_date) if mode == "daily" else randi()
 
-	board = BoardView.new()
-	board.sim = sim
-	add_child(board)
-	hud = Hud.new()
-	add_child(hud)
-	hud.setup()
-	hud.card_chosen.connect(sim.choose_card)
-	hud.speed_toggled.connect(func() -> void: speed = 3 - speed)
-	hud.restart_requested.connect(get_tree().reload_current_scene)
-
-	get_viewport().size_changed.connect(_place_board)
-	_place_board()
-
-
-func _process(delta: float) -> void:
-	if sim == null:
-		return
-	if sim.phase != GameSim.Phase.PLAYING:
-		_release_aim()
-		_pending_time = 0.0
-	_pending_time = minf(_pending_time + delta * speed,
-			GameSim.TICK * MAX_STEPS_PER_FRAME * speed)
-	while _pending_time >= GameSim.TICK and sim.phase == GameSim.Phase.PLAYING:
-		_pending_time -= GameSim.TICK
-		sim.step()
-		board.consume_events()
-	hud.refresh(sim, delta, speed)
+	_close_match()
+	if menu != null:
+		menu.queue_free()
+		menu = null
+	game = Match.new()
+	game.setup(GameSim.new(data, run_seed, progression.run_bonuses()), _title())
+	add_child(game)
+	game.ended.connect(_record_run)
+	game.restart_requested.connect(_start.bind(stage_id, mode))
+	game.exit_requested.connect(_open_menu.bind("stages" if mode == "campaign" else "home"))
 
 
-## Holding aims; tapping a turret changes its target. Touches arrive as mouse events.
-func _unhandled_input(event: InputEvent) -> void:
-	if sim == null or sim.phase != GameSim.Phase.PLAYING:
-		return
-	var local := board.make_input_local(event)
-	if local is InputEventMouseButton and local.button_index == MOUSE_BUTTON_LEFT:
-		if not local.pressed:
-			_release_aim()
-			return
-		var slot := board.turret_at(local.position)
-		if slot >= 0:
-			_cycle_mode(slot)
-		else:
-			_aim_at(local.position)
-	elif local is InputEventMouseMotion and board.aim != null:
-		_aim_at(local.position)
+func _close_match() -> void:
+	if game != null:
+		game.queue_free()
+		game = null
 
 
-func _aim_at(point: Vector2) -> void:
-	board.aim = point
-	sim.aim_at(point)
+func _title() -> String:
+	match _mode:
+		"endless":
+			return tr("MENU_ENDLESS")
+		"daily":
+			return tr("MENU_DAILY")
+	return tr("STAGE") % (_stage_index() + 1)
 
 
-func _release_aim() -> void:
-	board.aim = null
-	sim.stop_aim()
+func _stage_index() -> int:
+	return maxi(progression.defs.stages.find(_stage_id), 0)
 
 
-func _cycle_mode(slot: int) -> void:
-	var tower := sim.towers[slot]
-	sim.set_target_mode(slot, (tower.mode + 1) % Tower.Mode.size() as Tower.Mode)
-	hud.show_toast(tr("TURRET_INFO") % [tr("TOWER_" + tower.type_id.to_upper()), tower.level,
-			tr(MODE_KEYS[tower.mode])])
-
-
-## The platforms stay at the bottom edge on screens taller or wider than the design.
-func _place_board() -> void:
-	var view := get_viewport_rect().size
-	board.position = Vector2((view.x - DESIGN_SIZE.x) / 2.0, view.y - DESIGN_SIZE.y)
+## Saves what the finished run earned and shows it on the end screen.
+func _record_run() -> void:
+	var sim := game.sim
+	var won := sim.phase == GameSim.Phase.WON
+	var cores := progression.reward(sim.kills, sim.time, won, _stage_index())
+	progression.save.cores += cores
+	var lines: Array[String] = [tr("CORES_EARNED") % cores]
+	match _mode:
+		"campaign":
+			if won:
+				progression.record_win(_stage_id)
+		"endless":
+			progression.save.best_endless = maxf(progression.save.best_endless, sim.time)
+		"daily":
+			var points := Progression.score(sim)
+			lines.append(tr("SCORE") % points)
+			if progression.record_daily(_date, points):
+				lines.append(tr("NEW_BEST"))
+	progression.save.write()
+	game.hud.set_result("\n".join(lines))
