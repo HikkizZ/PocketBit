@@ -1,5 +1,22 @@
 {
-	"normal":  {"hp": 40, "speed": 60,  "armor": 0, "reward": 5,  "threat": 10, "lives": 1, "min_wave": 1, "radius": 16, "color": "#8bd450"},
-	"fast":    {"hp": 24, "speed": 115, "armor": 0, "reward": 5,  "threat": 9,  "lives": 1, "min_wave": 2, "radius": 12, "color": "#ffd54f"},
-	"armored": {"hp": 90, "speed": 42,  "armor": 6, "reward": 11, "threat": 25, "lives": 2, "min_wave": 4, "radius": 22, "color": "#b0bec5"}
+	"normal":   {"hp": 30,   "speed": 70,  "radius": 20, "threat": 10, "xp": 4,  "min_time": 0,   "color": "#8bd450",
+		"attack": {"type": "crash", "damage": 40}},
+	"fast":     {"hp": 18,   "speed": 140, "radius": 14, "threat": 9,  "xp": 4,  "min_time": 45,  "color": "#ffd54f",
+		"attack": {"type": "crash", "damage": 22},
+		"damage_taken": {"electric": 1.5, "explosive": 0.6}},
+	"armored":  {"hp": 110,  "speed": 48,  "radius": 28, "threat": 28, "xp": 11, "min_time": 120, "color": "#b0bec5",
+		"attack": {"type": "crash", "damage": 110},
+		"damage_taken": {"laser": 1.5, "kinetic": 0.6}},
+	"regen":    {"hp": 80,   "speed": 55,  "radius": 22, "threat": 24, "xp": 10, "min_time": 180, "color": "#f06292", "regen": 0.05,
+		"attack": {"type": "corrode", "damage": 10, "interval": 1.0},
+		"damage_taken": {"explosive": 1.5, "electric": 0.6}},
+	"gunner":   {"hp": 60,   "speed": 80,  "radius": 20, "threat": 22, "xp": 9,  "min_time": 90,  "color": "#4dd0e1",
+		"attack": {"type": "ranged", "damage": 18, "interval": 2.0, "stop_y": 560},
+		"damage_taken": {"kinetic": 1.5, "laser": 0.6}},
+	"miniboss": {"hp": 600,  "speed": 45,  "radius": 42, "threat": 120, "xp": 60, "min_time": 0,  "color": "#ba68c8", "boss": true, "slow_resist": 0.5,
+		"attack": {"type": "ranged", "damage": 35, "interval": 2.5, "stop_y": 520},
+		"damage_taken": {"cryo": 0.6}},
+	"boss":     {"hp": 1600, "speed": 35,  "radius": 60, "threat": 250, "xp": 120, "min_time": 0, "color": "#e53935", "boss": true, "slow_resist": 0.7,
+		"attack": {"type": "ranged", "damage": 70, "interval": 3.0, "stop_y": 450},
+		"damage_taken": {"cryo": 0.6}}
 }

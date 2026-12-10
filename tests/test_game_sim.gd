@@ -1,135 +1,70 @@
 extends TestCase
+## Whole runs.
 
 
-func _sim(tower_overrides := {}, enemy_overrides := {}, map_overrides := {}) -> GameSim:
-	var data := Fixtures.data({"grunt": Fixtures.enemy(enemy_overrides)},
-			{"gun": Fixtures.tower(tower_overrides)}, {}, Fixtures.map(map_overrides))
-	return GameSim.new(data, 1)
-
-
-func _play_wave(sim: GameSim) -> void:
-	sim.start_wave()
-	for i in 3000:
-		if sim.phase != GameSim.Phase.WAVE:
-			return
-		sim.step()
-
-
-func test_build_and_upgrade_spend_credits() -> void:
-	var sim := _sim()
-	check(sim.build(0, "gun"), "build")
-	check_eq(sim.economy.credits, 50, "after build")
-	check(not sim.build(0, "gun"), "slot taken")
-	check(not sim.build(9, "gun"), "no such slot")
-	check(not sim.build(1, "laser"), "no such tower")
-	check(sim.upgrade(0), "upgrade")
-	check_eq(sim.economy.credits, 0, "after upgrade")
-	check(not sim.upgrade(0), "cannot afford")
-	check_eq(sim.towers[0].level, 2, "level")
-
-
-func test_target_mode_command() -> void:
-	var sim := _sim()
-	check(not sim.set_target_mode(0, Tower.Mode.CLOSEST), "empty slot")
-	sim.build(0, "gun")
-	check(sim.set_target_mode(0, Tower.Mode.CLOSEST), "set")
-	check_eq(sim.towers[0].mode, Tower.Mode.CLOSEST, "stored")
-
-
-func test_leaks_cost_lives_and_lose_the_run() -> void:
-	var sim := _sim({}, {"lives": 2})
-	_play_wave(sim)
-	check_eq(sim.economy.lives, 0, "three leaks of 2 from 5 lives")
-	check_eq(sim.phase, GameSim.Phase.LOST, "lost")
-	check(not sim.start_wave(), "cannot continue")
-	check(not sim.build(0, "gun"), "cannot build")
-
-
-func test_winning_every_wave_wins_the_run() -> void:
-	var sim := _sim({"damage": 100})
-	sim.build(0, "gun")
-	sim.build(1, "gun")
-	for wave in sim.wave_count():
-		_play_wave(sim)
+func test_surviving_the_clock_wins() -> void:
+	var sim := Fixtures.sim({"stage": Fixtures.stage({"duration": 2})})
+	Fixtures.run_for(sim, 2.1)
 	check_eq(sim.phase, GameSim.Phase.WON, "won")
-	check_eq(sim.economy.lives, 5, "no leaks")
-	check_eq(sim.projectiles.size(), 0, "shots cleared")
 
 
-func test_kills_and_wave_clear_pay_credits() -> void:
-	var sim := _sim({"damage": 100}, {"reward": 7})
-	sim.build(0, "gun")
-	_play_wave(sim)
-	# 3 grunts of 7, plus clear bonus 10 + 2 * wave 1.
-	check_eq(sim.economy.credits, 50 + 21 + 12, "credits")
-
-
-func test_splash_damages_neighbours() -> void:
-	var sim := _sim({"damage": 100, "splash": 60, "projectile_speed": 100000})
-	sim.build(0, "gun")
-	sim.start_wave()
-	# Three grunts stacked at the same spot, in range of the tower.
-	var stacked := [sim.spawn_enemy("grunt"), sim.spawn_enemy("grunt"), sim.spawn_enemy("grunt")]
-	for enemy: Enemy in stacked:
-		enemy.distance = 300.0
+func test_a_living_boss_delays_the_victory() -> void:
+	var stage := Fixtures.stage({"duration": 2, "bosses": [{"level": 2, "type": "boss",
+			"damage_taken": {"laser": 2.0}}]})
+	var sim := Fixtures.sim({"stage": stage, "enemies": {"grunt": Fixtures.enemy(),
+			"boss": Fixtures.enemy({"boss": true, "speed": 1})}})
+	sim.add_xp(10)
 	sim.step()
-	for enemy: Enemy in stacked:
-		check(not enemy.alive, "one shell killed it")
+	if sim.phase == GameSim.Phase.CHOOSING:
+		sim.choose_card(0)
+	check_eq(sim.enemies.size(), 1, "boss arrived with level 2")
+	check_near(sim.enemies[0].affinity("laser"), 2.0, "weakness set by the stage")
+	Fixtures.run_for(sim, 3.0)
+	check_eq(sim.phase, GameSim.Phase.PLAYING, "time is up but the boss lives")
+	check_eq(sim.enemies.size(), 1, "boss only once, and no new enemies after the clock")
+	sim.enemies[0].alive = false
+	sim.step()
+	sim.step()
+	check_eq(sim.phase, GameSim.Phase.WON, "won once it is gone")
 
 
-## State of every tick of a whole run.
-func _trace(run_seed: int) -> Array:
-	var sim := GameSim.new(GameData.load_files("map_01"), run_seed)
-	sim.build(2, "pulse")
-	sim.build(3, "mortar")
+## Takes the first card every time, in the shipped game.
+func _trace(run_seed: int, seconds: float) -> Array:
+	var sim := GameSim.new(GameData.load_files("stage_01"), run_seed)
 	var trace: Array = []
-	while not sim.is_over():
-		sim.start_wave()
-		while sim.phase == GameSim.Phase.WAVE:
-			sim.step()
-			trace.append([sim.economy.credits, sim.economy.lives, sim.enemies.map(
-					func(e: Enemy) -> Array: return [e.uid, e.type_id, e.distance, e.hp])])
+	while sim.time < seconds and not sim.is_over():
+		if sim.phase == GameSim.Phase.CHOOSING:
+			trace.append(sim.offer.duplicate())
+			sim.choose_card(0)
+		sim.step()
+		trace.append([sim.level, sim.zone_hp, sim.enemies.map(
+				func(e: Enemy) -> Array: return [e.uid, e.type_id, e.position, e.hp])])
 	return trace
 
 
-func test_same_seed_and_commands_give_same_run() -> void:
-	var first := _trace(99)
-	check(first == _trace(99), "identical tick by tick")
-	check(first != _trace(100), "another seed plays differently")
+func test_same_seed_and_choices_give_same_run() -> void:
+	var first := _trace(99, 60.0)
+	check(first == _trace(99, 60.0), "identical tick by tick")
+	check(first != _trace(100, 60.0), "another seed plays differently")
 
 
-## Greedy builder: fills the slots, alternating towers, then upgrades.
-func _play_shipped_run(run_seed: int) -> GameSim:
-	var sim := GameSim.new(GameData.load_files("map_01"), run_seed)
-	var order := [2, 3, 7, 6, 0, 1, 8, 9, 4, 5]
-	var built := 0
+func test_shipped_stage_starts_playable() -> void:
+	var sim := GameSim.new(GameData.load_files("stage_01"), 3)
+	while sim.time < 90.0 and not sim.is_over():
+		if sim.phase == GameSim.Phase.CHOOSING:
+			sim.choose_card(0)
+		sim.step()
+	check(sim.zone_hp > 0.0, "alive after 90 s")
+	check(sim.level >= 3, "leveled up, reached %d" % sim.level)
+	check(sim.towers.any(func(t: Tower) -> bool: return t != null), "has a turret")
+
+
+func test_shipped_stage_is_lost_without_choosing_turrets() -> void:
+	var sim := GameSim.new(GameData.load_files("stage_01"), 3)
+	sim.record_events = false
 	while not sim.is_over():
-		while built < order.size() and sim.build(order[built],
-				"mortar" if built % 3 == 2 else "pulse"):
-			built += 1
-		if built >= 5:
-			for slot in order:
-				sim.upgrade(slot)
-		_play_wave(sim)
-	return sim
-
-
-func test_shipped_map_is_winnable() -> void:
-	for run_seed in [1, 2, 3, 4, 5]:
-		var sim := _play_shipped_run(run_seed)
-		check_eq(sim.phase, GameSim.Phase.WON, "seed %d reached wave %d" % [run_seed, sim.wave])
-
-
-func test_shipped_map_is_lost_without_towers() -> void:
-	var sim := GameSim.new(GameData.load_files("map_01"), 1)
-	while not sim.is_over():
-		_play_wave(sim)
-	check_eq(sim.phase, GameSim.Phase.LOST, "lost")
-
-
-func test_shipped_map_is_lost_with_a_single_tower() -> void:
-	var sim := GameSim.new(GameData.load_files("map_01"), 1)
-	sim.build(2, "pulse")
-	while not sim.is_over():
-		_play_wave(sim)
-	check_eq(sim.phase, GameSim.Phase.LOST, "lost")
+		if sim.phase == GameSim.Phase.CHOOSING:
+			sim.offer.clear()
+			sim.phase = GameSim.Phase.PLAYING
+		sim.step()
+	check_eq(sim.phase, GameSim.Phase.LOST, "the character alone is not enough")

@@ -4,42 +4,69 @@ extends RefCounted
 
 
 static func enemy(overrides := {}) -> Dictionary:
-	var def := {"hp": 20, "speed": 100, "armor": 0, "reward": 5, "threat": 10,
-			"lives": 1, "min_wave": 1, "radius": 10}
+	var def := {"hp": 100, "speed": 100, "radius": 10, "threat": 10, "xp": 5, "min_time": 0,
+			"attack": {"type": "crash", "damage": 10}}
 	def.merge(overrides, true)
 	return def
 
 
 static func level(overrides := {}) -> Dictionary:
-	var def := {"cost": 50, "damage": 10, "range": 200, "cooldown": 0.5,
-			"projectile_speed": 600, "splash": 0}
+	var def := {"damage": 10, "range": 2000, "cooldown": 0.5, "projectile_speed": 100000}
 	def.merge(overrides, true)
 	return def
 
 
-static func tower(level_overrides := {}, hits_air := true) -> Dictionary:
+static func tower(level_overrides := {}, overrides := {}) -> Dictionary:
 	var stats := level(level_overrides)
-	return {"hits_air": hits_air, "levels": [stats, stats.duplicate(), stats.duplicate()]}
-
-
-static func waves(overrides := {}) -> Dictionary:
-	var def := {"wave_count": 3, "boss_every": 10, "budget_base": 30, "budget_growth": 1.2,
-			"spawn_interval": 0.5, "hp_linear": 0.0, "hp_growth": 1.0,
-			"clear_bonus_base": 10, "clear_bonus_per_wave": 2}
+	var def := {"damage_type": "kinetic",
+			"levels": [stats, stats.duplicate(), stats.duplicate()]}
 	def.merge(overrides, true)
 	return def
 
 
-static func map(overrides := {}) -> Dictionary:
-	var def := {"start_credits": 100, "lives": 5, "path": [[0, 0], [600, 0]],
-			"slots": [[300, 50], [400, 50]]}
+static func card(stat: String, value: float, overrides := {}) -> Dictionary:
+	var def := {"rarity": "common", "effects": [{"stat": stat, "value": value}]}
 	def.merge(overrides, true)
 	return def
 
 
-static func data(enemy_defs := {}, tower_defs := {}, wave_def := {}, map_def := {}) -> GameData:
+static func cards(defs := {}) -> Dictionary:
+	return {"choices": 3, "rarity_weights": {"common": 10, "rare": 5},
+			"new_turret_weight": 10, "turret_level_weight": 10, "cards": defs}
+
+
+## The character has no reach, so tests only see what their turrets do.
+static func base(character_level := {}) -> Dictionary:
+	var stats := level({"range": 1})
+	stats.merge(character_level, true)
+	return {"zone_y": 1000, "character_position": [360, 1100],
+			"slots": [[360, 1100], [500, 1100], [200, 1100]],
+			"character": {"damage_type": "kinetic", "levels": [stats]}}
+
+
+## The threat rate is so low that nothing spawns unless a test asks for it.
+static func stage(overrides := {}) -> Dictionary:
+	var def := {"duration": 1000, "zone_hp": 100, "slots": 2, "level_cap": 5, "xp_base": 10,
+			"xp_growth": 1.0, "threat_per_second": 0.01, "threat_growth_per_minute": 1.0,
+			"hp_growth_per_minute": 1.0}
+	def.merge(overrides, true)
+	return def
+
+
+## `parts` may replace "enemies", "towers", "cards", "base" or "stage".
+static func data(parts := {}) -> GameData:
 	return GameData.from_dicts(
-			enemy_defs if not enemy_defs.is_empty() else {"grunt": enemy()},
-			tower_defs if not tower_defs.is_empty() else {"gun": tower()},
-			wave_def if not wave_def.is_empty() else waves(),
-			map_def if not map_def.is_empty() else map())
+			parts.get("enemies", {"grunt": enemy()}),
+			parts.get("towers", {"gun": tower()}),
+			parts.get("cards", cards()),
+			parts.get("base", base()),
+			parts.get("stage", stage()))
+
+
+static func sim(parts := {}) -> GameSim:
+	return GameSim.new(data(parts), 1)
+
+
+static func run_for(game: GameSim, seconds: float) -> void:
+	for i in roundi(seconds / GameSim.TICK):
+		game.step()

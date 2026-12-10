@@ -1,20 +1,57 @@
 {
 	"pulse": {
-		"hits_air": true,
+		"damage_type": "kinetic",
 		"color": "#4fc3f7",
 		"levels": [
-			{"cost": 50,  "damage": 10, "range": 170, "cooldown": 0.5,  "projectile_speed": 700, "splash": 0},
-			{"cost": 60,  "damage": 17, "range": 185, "cooldown": 0.45, "projectile_speed": 750, "splash": 0},
-			{"cost": 110, "damage": 28, "range": 200, "cooldown": 0.4,  "projectile_speed": 800, "splash": 0}
+			{"damage": 9,  "range": 750, "cooldown": 0.55, "projectile_speed": 900},
+			{"damage": 14, "range": 780, "cooldown": 0.48, "projectile_speed": 950},
+			{"damage": 21, "range": 820, "cooldown": 0.4,  "projectile_speed": 1000}
 		]
 	},
 	"mortar": {
-		"hits_air": false,
+		"damage_type": "explosive",
 		"color": "#ff8a65",
 		"levels": [
-			{"cost": 90,  "damage": 24, "range": 210, "cooldown": 1.8, "projectile_speed": 380, "splash": 80},
-			{"cost": 90,  "damage": 42, "range": 225, "cooldown": 1.7, "projectile_speed": 400, "splash": 90},
-			{"cost": 160, "damage": 70, "range": 240, "cooldown": 1.6, "projectile_speed": 420, "splash": 105}
+			{"damage": 22, "range": 850, "cooldown": 2.0, "projectile_speed": 520, "splash": 75},
+			{"damage": 36, "range": 880, "cooldown": 1.85, "projectile_speed": 550, "splash": 90},
+			{"damage": 58, "range": 920, "cooldown": 1.7, "projectile_speed": 580, "splash": 110}
+		]
+	},
+	"missile": {
+		"damage_type": "explosive",
+		"color": "#aed581",
+		"levels": [
+			{"damage": 26, "range": 1150, "cooldown": 1.5, "projectile_speed": 600, "ranged_multiplier": 1.8},
+			{"damage": 42, "range": 1180, "cooldown": 1.4, "projectile_speed": 640, "ranged_multiplier": 2.0},
+			{"damage": 66, "range": 1220, "cooldown": 1.25, "projectile_speed": 680, "ranged_multiplier": 2.2}
+		]
+	},
+	"cryo": {
+		"damage_type": "cryo",
+		"color": "#b3e5fc",
+		"levels": [
+			{"damage": 5,  "range": 660, "cooldown": 0.9,  "projectile_speed": 700, "slow": 0.35, "slow_time": 1.5},
+			{"damage": 8,  "range": 690, "cooldown": 0.8,  "projectile_speed": 700, "slow": 0.45, "slow_time": 1.8, "splash": 50},
+			{"damage": 12, "range": 720, "cooldown": 0.7,  "projectile_speed": 700, "slow": 0.55, "slow_time": 2.0, "splash": 70}
+		]
+	},
+	"arc": {
+		"damage_type": "electric",
+		"color": "#fff176",
+		"levels": [
+			{"damage": 13, "range": 660, "cooldown": 1.0,  "projectile_speed": 1100, "chains": 2, "chain_range": 140},
+			{"damage": 20, "range": 700, "cooldown": 0.9,  "projectile_speed": 1100, "chains": 3, "chain_range": 150},
+			{"damage": 30, "range": 740, "cooldown": 0.8,  "projectile_speed": 1100, "chains": 4, "chain_range": 160}
+		]
+	},
+	"laser": {
+		"damage_type": "laser",
+		"color": "#ff5c8d",
+		"beam": true,
+		"levels": [
+			{"damage": 30, "range": 850, "cooldown": 2.5, "duration": 1.6},
+			{"damage": 48, "range": 880, "cooldown": 2.3, "duration": 1.9},
+			{"damage": 75, "range": 920, "cooldown": 2.1, "duration": 2.2}
 		]
 	}
 }

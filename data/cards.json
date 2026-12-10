@@ -1,0 +1,46 @@
+{
+	"choices": 3,
+	"rarity_weights": {"common": 10, "rare": 5, "epic": 2},
+	"new_turret_weight": 9,
+	"turret_level_weight": 8,
+	"cards": {
+		"calibration":   {"rarity": "common", "max_stacks": 3, "effects": [{"stat": "damage", "value": 0.15}]},
+		"optics":        {"rarity": "common", "max_stacks": 2, "effects": [{"stat": "range", "value": 0.15}]},
+		"engines":       {"rarity": "rare",   "max_stacks": 2, "effects": [{"stat": "fire_rate", "value": 0.30}]},
+		"overload":      {"rarity": "rare",   "max_stacks": 2, "effects": [{"stat": "damage", "value": 0.35}, {"stat": "fire_rate", "value": -0.15}]},
+		"frenzy":        {"rarity": "epic",   "max_stacks": 1, "effects": [{"stat": "fire_rate", "value": 0.50}, {"stat": "damage", "value": -0.20}]},
+
+		"twin_barrel":   {"rarity": "rare",   "max_stacks": 2, "target": "pulse",   "effects": [{"stat": "projectiles", "value": 1}, {"stat": "damage", "value": -0.15}]},
+		"hard_rounds":   {"rarity": "common", "max_stacks": 2, "target": "pulse",   "effects": [{"stat": "damage", "value": 0.30}]},
+		"rapid_feed":    {"rarity": "common", "max_stacks": 2, "target": "pulse",   "effects": [{"stat": "fire_rate", "value": 0.30}]},
+
+		"wide_blast":    {"rarity": "common", "max_stacks": 2, "target": "mortar",  "effects": [{"stat": "splash", "value": 0.30}]},
+		"heavy_shell":   {"rarity": "rare",   "max_stacks": 2, "target": "mortar",  "effects": [{"stat": "damage", "value": 0.50}, {"stat": "fire_rate", "value": -0.20}]},
+		"cluster":       {"rarity": "rare",   "max_stacks": 2, "target": "mortar",  "effects": [{"stat": "projectiles", "value": 1}, {"stat": "splash", "value": -0.20}, {"stat": "damage", "value": -0.15}]},
+
+		"salvo":         {"rarity": "rare",   "max_stacks": 2, "target": "missile", "effects": [{"stat": "projectiles", "value": 1}, {"stat": "damage", "value": -0.20}]},
+		"warhead":       {"rarity": "common", "max_stacks": 3, "target": "missile", "effects": [{"stat": "damage", "value": 0.30}]},
+		"guidance":      {"rarity": "common", "max_stacks": 2, "target": "missile", "effects": [{"stat": "fire_rate", "value": 0.25}]},
+
+		"deep_freeze":   {"rarity": "common", "max_stacks": 2, "target": "cryo",    "effects": [{"stat": "slow", "value": 0.25}]},
+		"cold_pumps":    {"rarity": "common", "max_stacks": 2, "target": "cryo",    "effects": [{"stat": "fire_rate", "value": 0.30}]},
+		"split_nozzle":  {"rarity": "rare",   "max_stacks": 2, "target": "cryo",    "effects": [{"stat": "projectiles", "value": 1}, {"stat": "damage", "value": -0.10}]},
+
+		"extra_jump":    {"rarity": "rare",   "max_stacks": 2, "target": "arc",     "effects": [{"stat": "chains", "value": 2}]},
+		"high_voltage":  {"rarity": "rare",   "max_stacks": 2, "target": "arc",     "effects": [{"stat": "damage", "value": 0.40}, {"stat": "range", "value": -0.10}]},
+		"capacitors":    {"rarity": "common", "max_stacks": 2, "target": "arc",     "effects": [{"stat": "fire_rate", "value": 0.30}]},
+
+		"stable_lens":   {"rarity": "common", "max_stacks": 2, "target": "laser",   "effects": [{"stat": "duration", "value": 0.40}]},
+		"focus_crystal": {"rarity": "rare",   "max_stacks": 2, "target": "laser",   "effects": [{"stat": "damage", "value": 0.50}, {"stat": "duration", "value": -0.20}]},
+		"heat_sink":     {"rarity": "common", "max_stacks": 2, "target": "laser",   "effects": [{"stat": "fire_rate", "value": 0.35}]},
+		"prism":         {"rarity": "epic",   "max_stacks": 1, "target": "laser",   "effects": [{"stat": "projectiles", "value": 1}, {"stat": "damage", "value": -0.15}]},
+
+		"marksman":      {"rarity": "common", "max_stacks": 3, "target": "character", "effects": [{"stat": "damage", "value": 0.30}]},
+		"quick_hands":   {"rarity": "common", "max_stacks": 3, "target": "character", "effects": [{"stat": "fire_rate", "value": 0.20}]},
+		"double_shot":   {"rarity": "rare",   "max_stacks": 2, "target": "character", "effects": [{"stat": "projectiles", "value": 1}, {"stat": "damage", "value": -0.20}]},
+
+		"plating":       {"rarity": "common", "max_stacks": 3, "target": "zone",    "effects": [{"stat": "zone_max_hp", "value": 200}]},
+		"repair_crew":   {"rarity": "common", "max_stacks": 5, "target": "zone",    "effects": [{"stat": "zone_repair", "value": 0.25}]},
+		"last_stand":    {"rarity": "epic",   "max_stacks": 1, "target": "zone",    "effects": [{"stat": "zone_max_hp", "value": 500}, {"stat": "zone_repair", "value": 0.50}]}
+	}
+}

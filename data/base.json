@@ -1,0 +1,12 @@
+{
+	"zone_y": 1080,
+	"character_position": [360, 1130],
+	"slots": [[255, 1150], [465, 1150], [160, 1150], [560, 1150], [65, 1150], [655, 1150]],
+	"character": {
+		"damage_type": "kinetic",
+		"color": "#4dd0e1",
+		"levels": [
+			{"damage": 11, "range": 1300, "cooldown": 0.45, "projectile_speed": 1100}
+		]
+	}
+}

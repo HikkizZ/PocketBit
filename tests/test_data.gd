@@ -1,60 +1,67 @@
 extends TestCase
 
 
+func _report(parts: Dictionary) -> String:
+	return "\n".join(Fixtures.data(parts).errors)
+
+
 func test_shipped_data_is_valid() -> void:
-	var data := GameData.load_files("map_01")
+	var data := GameData.load_files("stage_01")
 	check_eq("\n".join(data.errors), "", "no validation errors")
-	check_eq(data.towers.size(), 2, "tower count")
-	check_eq(data.enemies.size(), 3, "enemy count")
-
-
-func test_missing_file_is_reported() -> void:
-	var data := GameData.load_files("no_such_map")
-	check(not data.is_valid(), "invalid")
-	check("no_such_map" in "\n".join(data.errors), "error names the file")
+	check_eq(data.towers.size(), 6, "turret count")
+	check_eq(data.enemies.size(), 7, "enemy count, with both bosses")
+	check_eq(data.base.slots.size(), 6, "platforms")
+	check(data.cards.cards.size() >= 30, "about thirty cards")
 
 
 func test_fixtures_are_valid() -> void:
-	check(Fixtures.data().is_valid(), "valid")
+	check_eq(_report({}), "", "valid")
 
 
-func test_rejects_missing_and_negative_values() -> void:
-	var bad_enemy := Fixtures.enemy({"hp": -5})
-	bad_enemy.erase("speed")
-	var data := Fixtures.data({"grunt": bad_enemy})
-	var report := "\n".join(data.errors)
-	check("hp" in report, "negative hp reported")
-	check("speed" in report, "missing speed reported")
+func test_missing_file_is_reported() -> void:
+	var data := GameData.load_files("no_such_stage")
+	check("no_such_stage" in "\n".join(data.errors), "error names the file")
 
 
-func test_rejects_wrong_level_count() -> void:
-	var data := Fixtures.data({}, {"gun": {"levels": [Fixtures.level()]}})
-	check(not data.is_valid(), "one level is not enough")
-
-
-func test_rejects_bad_path() -> void:
-	var data := Fixtures.data({}, {}, {}, Fixtures.map({"path": [[0, 0], [1]]}))
-	check(not data.is_valid(), "point without y")
-
-
-func test_rejects_wrong_typed_flags_and_colors() -> void:
-	var enemy := Fixtures.enemy({"flying": "false", "boss": "false", "color": 5})
-	var tower := Fixtures.tower()
-	tower["hits_air"] = "false"
-	tower["color"] = "not a color"
-	var report := "\n".join(Fixtures.data({"grunt": enemy}, {"gun": tower}).errors)
-	for expected in ["enemy grunt: flying", "enemy grunt: boss", "enemy grunt: color",
-			"tower gun: hits_air", "tower gun: color"]:
+func test_rejects_bad_enemies() -> void:
+	var bad := Fixtures.enemy({"hp": -5, "boss": "false", "color": 5,
+			"damage_taken": {"plasma": 1.5}, "attack": {"type": "bite"}})
+	var report := _report({"enemies": {"grunt": bad}})
+	for expected in ["hp", "boss", "color", "unknown damage type plasma", "attack needs a type"]:
 		check(expected in report, expected + " reported")
 
 
-func test_rejects_waves_that_would_be_empty() -> void:
-	var too_poor := Fixtures.data({}, {}, Fixtures.waves({"budget_base": 5}))
-	check("budget_base" in "\n".join(too_poor.errors), "cannot afford any enemy")
-	var shrinking := Fixtures.data({}, {}, Fixtures.waves({"budget_growth": 0.5}))
-	check("budget_growth" in "\n".join(shrinking.errors), "budget shrinks")
+func test_ranged_attack_needs_interval_and_stop() -> void:
+	var report := _report({"enemies": {"grunt": Fixtures.enemy(),
+			"gunner": Fixtures.enemy({"attack": {"type": "ranged", "damage": 5}})}})
+	check("interval" in report and "stop_y" in report, report)
 
 
-func test_requires_an_enemy_for_wave_one() -> void:
-	var data := Fixtures.data({"late": Fixtures.enemy({"min_wave": 3})})
-	check(not data.is_valid(), "wave 1 would be empty")
+func test_rejects_bad_turrets() -> void:
+	var gun := Fixtures.tower({}, {"damage_type": "magic"})
+	gun.levels.pop_back()
+	var report := _report({"towers": {"gun": gun, "ray": Fixtures.tower({}, {"beam": true})}})
+	check("damage_type" in report, "unknown type")
+	check("needs 3 levels" in report, "level count")
+	check("duration" in report, "a beam needs a duration")
+
+
+func test_rejects_bad_cards() -> void:
+	var report := _report({"cards": Fixtures.cards({
+		"a": Fixtures.card("teleport", 1.0),
+		"b": Fixtures.card("damage", 1.0, {"target": "laser"}),
+		"c": Fixtures.card("damage", 1.0, {"rarity": "mythic"}),
+		"d": Fixtures.card("damage", 1.0, {"target": "zone"}),
+		"e": {"rarity": "common", "effects": []},
+	})})
+	for expected in ["card a: unknown stat", "card b: unknown target", "card c: unknown rarity",
+			"card d: unknown stat", "card e: needs effects"]:
+		check(expected in report, expected)
+
+
+func test_rejects_bad_stage() -> void:
+	check("slots" in _report({"stage": Fixtures.stage({"slots": 9})}), "too many slots")
+	check("unknown type" in _report(
+			{"stage": Fixtures.stage({"bosses": [{"level": 2, "type": "dragon"}]})}), "boss")
+	check("min_time" in _report(
+			{"enemies": {"late": Fixtures.enemy({"min_time": 30})}}), "nothing at the start")
