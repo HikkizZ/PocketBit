@@ -1,0 +1,19 @@
+keys,en,es
+TOWER_PULSE,Pulse Cannon,Cañón de Pulso
+TOWER_MORTAR,Plasma Mortar,Mortero de Plasma
+HUD_LIVES,Lives: %d,Vidas: %d
+HUD_CREDITS,Credits: %d,Créditos: %d
+HUD_WAVE,Wave %d/%d,Oleada %d/%d
+HINT_SELECT,Tap a platform to build,Toca una plataforma para construir
+HINT_CHOOSE,Choose a turret,Elige una torreta
+INFO_TOWER,%s · level %d,%s · nivel %d
+BTN_BUILD,%s (%d),%s (%d)
+BTN_UPGRADE,Upgrade (%d),Mejorar (%d)
+BTN_MAX_LEVEL,Max level,Nivel máximo
+BTN_START_WAVE,Start wave,Lanzar oleada
+BTN_RESTART,Play again,Jugar otra vez
+TARGET_FIRST,Target: first,Objetivo: primero
+TARGET_CLOSEST,Target: closest,Objetivo: más cercano
+TARGET_STRONGEST,Target: strongest,Objetivo: más fuerte
+MSG_WON,The bastion holds. Victory!,El bastión resiste. ¡Victoria!
+MSG_LOST,The bastion has fallen.,El bastión ha caído.
