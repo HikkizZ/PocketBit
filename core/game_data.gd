@@ -9,7 +9,7 @@ const ENEMY_FIELDS := {"hp": 1.0, "speed": 1.0, "armor": 0.0, "reward": 0.0,
 const LEVEL_FIELDS := {"cost": 1.0, "damage": 1.0, "range": 1.0, "cooldown": 0.05,
 		"projectile_speed": 1.0, "splash": 0.0}
 const WAVE_FIELDS := {"wave_count": 1.0, "boss_every": 1.0, "budget_base": 1.0,
-		"budget_growth": 0.01, "spawn_interval": 0.05, "hp_linear": 0.0, "hp_growth": 0.01,
+		"budget_growth": 1.0, "spawn_interval": 0.05, "hp_linear": 0.0, "hp_growth": 0.01,
 		"clear_bonus_base": 0.0, "clear_bonus_per_wave": 0.0}
 const MAP_FIELDS := {"start_credits": 0.0, "lives": 1.0}
 
@@ -63,23 +63,48 @@ func _read_json(file_path: String) -> Dictionary:
 func _validate() -> void:
 	_validate_enemies()
 	_validate_towers()
-	_check_numbers(waves, WAVE_FIELDS, "waves")
+	if _check_numbers(waves, WAVE_FIELDS, "waves"):
+		_check_first_wave()
 	_check_numbers(map, MAP_FIELDS, "map")
 	_check_points("path", 2)
 	_check_points("slots", 1)
 
 
 func _validate_enemies() -> void:
-	var has_opener := false
 	for id: String in enemies:
 		var def: Variant = enemies[id]
 		if not def is Dictionary:
 			errors.append("enemy %s: must be an object" % id)
 			continue
-		if _check_numbers(def, ENEMY_FIELDS, "enemy " + id):
-			has_opener = has_opener or (def.min_wave <= 1 and not def.get("boss", false))
-	if not has_opener:
+		_check_numbers(def, ENEMY_FIELDS, "enemy " + id)
+		_check_flags_and_color(def, ["flying", "boss"], "enemy " + id)
+	if errors.is_empty() and _openers().is_empty():
 		errors.append("enemies: need a non-boss enemy with min_wave 1")
+
+
+## Enemies that can appear in wave 1.
+func _openers() -> Array:
+	return enemies.values().filter(
+			func(def: Dictionary) -> bool: return def.min_wave <= 1 and not def.get("boss", false))
+
+
+## The budget never shrinks, so if wave 1 can buy an enemy no wave is empty.
+func _check_first_wave() -> void:
+	if not errors.is_empty():
+		return
+	var affordable := _openers().any(
+			func(def: Dictionary) -> bool: return def.threat <= waves.budget_base)
+	if not affordable:
+		errors.append("waves: budget_base cannot buy any wave 1 enemy")
+
+
+## Optional fields: a string such as "false" would otherwise count as true.
+func _check_flags_and_color(def: Dictionary, flags: Array, where: String) -> void:
+	for flag: String in flags:
+		if def.has(flag) and not def[flag] is bool:
+			errors.append("%s: %s must be true or false" % [where, flag])
+	if def.has("color") and not (def.color is String and Color.html_is_valid(def.color)):
+		errors.append("%s: color must be an HTML color such as #ff8800" % where)
 
 
 func _validate_towers() -> void:
@@ -90,6 +115,7 @@ func _validate_towers() -> void:
 		if not def is Dictionary or not def.get("levels") is Array:
 			errors.append("tower %s: missing levels" % id)
 			continue
+		_check_flags_and_color(def, ["hits_air"], "tower " + id)
 		if def.levels.size() != TOWER_LEVELS:
 			errors.append("tower %s: needs %d levels" % [id, TOWER_LEVELS])
 		for level: Variant in def.levels:

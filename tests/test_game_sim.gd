@@ -77,18 +77,25 @@ func test_splash_damages_neighbours() -> void:
 		check(not enemy.alive, "one shell killed it")
 
 
+## State of every tick of a whole run.
+func _trace(run_seed: int) -> Array:
+	var sim := GameSim.new(GameData.load_files("map_01"), run_seed)
+	sim.build(2, "pulse")
+	sim.build(3, "mortar")
+	var trace: Array = []
+	while not sim.is_over():
+		sim.start_wave()
+		while sim.phase == GameSim.Phase.WAVE:
+			sim.step()
+			trace.append([sim.economy.credits, sim.economy.lives, sim.enemies.map(
+					func(e: Enemy) -> Array: return [e.uid, e.type_id, e.distance, e.hp])])
+	return trace
+
+
 func test_same_seed_and_commands_give_same_run() -> void:
-	var runs: Array = []
-	for attempt in 2:
-		var sim := GameSim.new(GameData.load_files("map_01"), 99)
-		sim.build(0, "pulse")
-		sim.build(2, "mortar")
-		var trace: Array = []
-		for wave in 3:
-			_play_wave(sim)
-			trace.append([sim.economy.credits, sim.economy.lives, sim.phase])
-		runs.append(trace)
-	check_eq(runs[0], runs[1], "identical")
+	var first := _trace(99)
+	check(first == _trace(99), "identical tick by tick")
+	check(first != _trace(100), "another seed plays differently")
 
 
 ## Greedy builder: fills the slots, alternating towers, then upgrades.
