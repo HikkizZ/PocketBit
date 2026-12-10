@@ -22,10 +22,10 @@ static func strategies(data: GameData) -> Array:
 
 
 ## Runs to the end and returns a plain summary of the run.
-func play(data: GameData, strategy: String, run_seed: int) -> Dictionary:
+func play(data: GameData, strategy: String, run_seed: int, bonuses := {}) -> Dictionary:
 	_strategy = strategy
 	_rng.seed = hash([run_seed, strategy])
-	var sim := GameSim.new(data, run_seed)
+	var sim := GameSim.new(data, run_seed, bonuses)
 	sim.record_events = false
 	var choices: Array = []
 	while not sim.is_over():
@@ -42,6 +42,23 @@ func play(data: GameData, strategy: String, run_seed: int) -> Dictionary:
 	return {"strategy": strategy, "won": sim.phase == GameSim.Phase.WON, "time": sim.time,
 			"level": sim.level, "zone": sim.zone_hp / sim.zone_max_hp, "kills": sim.kills,
 			"turrets": turrets, "damage": sim.damage_dealt, "choices": choices}
+
+
+## Tree bonuses of a player who has spent `cores`, always buying the cheapest node.
+static func bonuses_for(cores: int) -> Dictionary:
+	var save := SaveGame.new()
+	save.cores = cores
+	var progression := Progression.new(Progression.load_defs(), save)
+	while true:
+		var cheapest := ""
+		for id: String in progression.defs.tree:
+			if progression.can_buy(id) and (cheapest.is_empty()
+					or progression.cost_of(id) < progression.cost_of(cheapest)):
+				cheapest = id
+		if cheapest.is_empty():
+			break
+		progression.buy(cheapest)
+	return progression.run_bonuses()
 
 
 ## Index of the card this strategy takes; ties are broken at random.

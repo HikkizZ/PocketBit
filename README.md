@@ -35,7 +35,8 @@ godot --headless --path . -s sim/run_balance.gd -- --runs 200
 
 Un bot juega `--runs` partidas por estrategia usando todos los núcleos y deja
 `report.json` y archivos CSV en `sim/reports/` (`--out` cambia la carpeta). El bot no
-apunta, así que una persona rinde algo mejor. No edites `data/` mientras corre: cada
+apunta, así que una persona rinde algo mejor. `--stages stage_01,stage_02` elige las
+fases; cada una se juega con las mejoras que tendría un jugador al llegar a ella. No edites `data/` mientras corre: cada
 partida vuelve a leer los archivos.
 
 ## Estructura

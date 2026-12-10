@@ -1,14 +1,19 @@
 extends SceneTree
 ## Headless balance run, spread over all cores:
-##   godot --headless --path . -s sim/run_balance.gd -- --runs 200 --seed 1
+##   godot --headless --path . -s sim/run_balance.gd -- --runs 200 --stages stage_01,stage_02
 ## --runs is per strategy and stage. Writes report.json and CSV files to --out.
+## Each campaign stage is played with the tree a player would have bought by then:
+## --cores-per-stage times the number of stages before it.
 
 var _jobs: Array = []
 var _results: Array = []
+var _bonuses: Dictionary = {}
 
 
 func _initialize() -> void:
-	var options := _options({"runs": "100", "seed": "1", "stages": "stage_01", "out": "sim/reports"})
+	var options := _options({"runs": "100", "seed": "1", "stages": "stage_01", "out": "sim/reports",
+			"cores-per-stage": "180"})
+	var campaign: Array = Progression.load_defs().stages
 	var started := Time.get_ticks_msec()
 	var report := {}
 	for stage_id: String in options.stages.split(","):
@@ -17,6 +22,7 @@ func _initialize() -> void:
 			printerr("\n".join(data.errors))
 			quit(1)
 			return
+		_bonuses = Bot.bonuses_for(int(options["cores-per-stage"]) * maxi(campaign.find(stage_id), 0))
 		var runs := _play_all(data, stage_id, int(options.runs), int(options.seed))
 		report[stage_id] = {
 			"total": BalanceReport.totals(runs),
@@ -53,7 +59,8 @@ func _play_all(data: GameData, stage_id: String, runs: int, first_seed: int) -> 
 ## Runs on a worker thread: every job loads its own data and writes only its slot.
 func _play_one(index: int) -> void:
 	var job: Dictionary = _jobs[index]
-	_results[index] = Bot.new().play(GameData.load_files(job.stage), job.strategy, job.seed)
+	_results[index] = Bot.new().play(GameData.load_files(job.stage), job.strategy, job.seed,
+			_bonuses.duplicate(true))
 
 
 func _print_stage(stage_id: String, stage: Dictionary) -> void:

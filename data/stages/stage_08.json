@@ -5,7 +5,7 @@
 	"level_cap": 20,
 	"xp_base": 16,
 	"xp_growth": 1.17,
-	"threat_per_second": 6.4,
+	"threat_per_second": 6.6,
 	"threat_growth_per_minute": 1.16,
 	"hp_growth_per_minute": 1.14,
 	"enemies": ["normal", "fast", "gunner", "armored"],

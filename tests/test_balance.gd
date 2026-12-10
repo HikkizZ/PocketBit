@@ -54,3 +54,10 @@ func test_focus_strategy_takes_its_turret() -> void:
 	var bot := Bot.new()
 	bot._strategy = "focus_laser"
 	check_eq(bot.pick(sim), 2, "the laser")
+
+
+func test_expected_tree_grows_with_the_cores_spent() -> void:
+	var none := Bot.bonuses_for(0)
+	check_eq(none.locked, ["missile", "laser"], "nothing bought")
+	var rich := Bot.bonuses_for(100000)
+	check_eq([rich.slots, rich.locked], [2, []], "everything bought")
