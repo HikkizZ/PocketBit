@@ -44,6 +44,9 @@ var arcs: Array[PackedVector2Array] = []
 var zone_attacks: Array[Dictionary] = []  # {from, ranged}
 
 var _seed := 0
+var _locked_towers: Array = []
+var _xp_factor := 1.0
+var _xp_part := 0.0
 var _spawner: Spawner
 var _pending_levels := 0
 var _offers_rolled := 0
@@ -57,7 +60,8 @@ var _projectile_pool := ObjectPool.new(Projectile.new)
 var _nearby: Array[Enemy] = []
 
 
-func _init(game_data: GameData, run_seed: int) -> void:
+## `bonuses` is what the permanent tree gives (see Progression.run_bonuses).
+func _init(game_data: GameData, run_seed: int, bonuses := {}) -> void:
 	data = game_data
 	_seed = run_seed
 	_spawner = Spawner.new(data.enemies, data.stage, run_seed)
@@ -69,7 +73,14 @@ func _init(game_data: GameData, run_seed: int) -> void:
 	for slot: Array in data.base.slots:
 		slot_positions.append(Vector2(slot[0], slot[1]))
 	towers.resize(slot_positions.size())
-	unlocked_slots = int(data.stage.slots)
+	unlocked_slots = mini(int(data.stage.slots) + bonuses.get("slots", 0), slot_positions.size())
+	zone_max_hp += bonuses.get("zone_hp", 0.0)
+	zone_hp = zone_max_hp
+	_xp_factor = 1.0 + bonuses.get("xp", 0.0)
+	_locked_towers = bonuses.get("locked", [])
+	for bonus: Dictionary in bonuses.get("stats", []):
+		modifiers.add(bonus.stat, bonus.target, bonus.value)
+	character.refresh(modifiers)
 
 
 func is_over() -> bool:
@@ -155,7 +166,10 @@ func spawn_enemy(type_id: String, at: Vector2, overrides := {}) -> Enemy:
 func add_xp(amount: int) -> void:
 	if level >= level_cap():
 		return
-	xp += amount
+	_xp_part += amount * _xp_factor
+	var whole := floori(_xp_part + 0.0001)
+	_xp_part -= whole
+	xp += whole
 	while level < level_cap() and xp >= xp_needed(level):
 		xp -= xp_needed(level)
 		level += 1
@@ -422,7 +436,7 @@ func card_weights() -> Dictionary:
 	var has_free_slot := range(unlocked_slots).any(func(i: int) -> bool: return towers[i] == null)
 	for type_id: String in data.towers:
 		var slot := slot_of(type_id)
-		if slot < 0 and has_free_slot:
+		if slot < 0 and has_free_slot and not type_id in _locked_towers:
 			weights[NEW_CARD + type_id] = float(data.cards.new_turret_weight)
 		elif slot >= 0 and towers[slot].can_upgrade():
 			weights[LEVEL_CARD + type_id] = float(data.cards.turret_level_weight)

@@ -1,0 +1,15 @@
+{
+	"rewards": {"per_kill": 0.2, "per_minute": 4, "win_bonus": 40, "stage_bonus": 0.15},
+	"locked_towers": ["missile", "laser"],
+	"tree": {
+		"unlock_missile": {"costs": [60], "effect": {"type": "unlock", "tower": "missile"}},
+		"unlock_laser":   {"costs": [120], "effect": {"type": "unlock", "tower": "laser"}},
+		"slot_5":         {"costs": [250], "effect": {"type": "slot"}},
+		"slot_6":         {"costs": [600], "requires": "slot_5", "effect": {"type": "slot"}},
+		"power":          {"costs": [40, 80, 140, 220, 320], "effect": {"type": "stat", "stat": "damage", "target": "", "value": 0.05}},
+		"aim":            {"costs": [30, 60, 100, 160, 240], "effect": {"type": "stat", "stat": "damage", "target": "character", "value": 0.1}},
+		"hull":           {"costs": [30, 60, 100, 160, 240], "effect": {"type": "zone_hp", "value": 100}},
+		"study":          {"costs": [50, 100, 180], "effect": {"type": "xp", "value": 0.05}},
+		"salvage":        {"costs": [60, 120, 220], "effect": {"type": "cores", "value": 0.1}}
+	}
+}
