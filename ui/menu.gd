@@ -7,6 +7,8 @@ signal endless_chosen
 signal daily_chosen
 ## Something was bought, so the save must be written.
 signal purchased
+## Any button was pressed.
+signal clicked
 
 const ACCENT := Color("#ffd54f")
 const DIM := Color("#90a4ae")
@@ -121,6 +123,7 @@ func _button(id: String, text: String, action: Callable, height := 100.0) -> But
 	button.focus_mode = Control.FOCUS_NONE
 	# Lets a drag that starts on a button still scroll the list.
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	button.pressed.connect(clicked.emit)
 	button.pressed.connect(action)
 	_box.add_child(button)
 	buttons[id] = button

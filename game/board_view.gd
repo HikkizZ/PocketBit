@@ -1,11 +1,12 @@
 class_name BoardView
 extends Node2D
-## Draws the state of a GameSim with placeholder shapes. Never changes it.
+## Draws the state of a GameSim with the art of data/art.json. Never changes it.
 
 const TOUCH_RADIUS := 48.0
 const MAX_EFFECTS := 96
 const MAX_NUMBERS := 80
 const NUMBER_TIME := 0.7
+const RECOIL_TIME := 0.12
 
 var sim: GameSim
 ## Point the player is holding, or null.
@@ -18,12 +19,17 @@ var _numbers: Array[Dictionary] = []
 var _next_number := 0
 var _stars: PackedVector2Array = []
 var _clock := 0.0
+var _art := Art.load_file()
+var _textures: Dictionary = {}  # file name -> Texture2D
+# Per weapon id: where it points, and how long its recoil still lasts.
+var _facing: Dictionary = {}
+var _recoil: Dictionary = {}
 
 
 func _ready() -> void:
 	for i in MAX_EFFECTS:
-		_effects.append({"left": 0.0, "time": 1.0, "points": PackedVector2Array(),
-				"radius": 0.0, "color": Color.WHITE})
+		_effects.append({"left": 0.0, "time": 1.0, "texture": "", "from": Vector2.ZERO,
+				"to": Vector2.ZERO, "width": 0.0, "grow": 0.0, "angle": 0.0, "color": Color.WHITE})
 	for i in MAX_NUMBERS:
 		_numbers.append({"left": 0.0, "position": Vector2.ZERO, "text": "",
 				"size": 24, "color": Color.WHITE})
@@ -35,19 +41,31 @@ func _ready() -> void:
 
 ## Turns the events of the last sim step into effects.
 func consume_events() -> void:
+	for shot in sim.shots:
+		_facing[shot.type_id] = shot.direction.angle()
+		_recoil[shot.type_id] = RECOIL_TIME
 	for hit in sim.hits:
 		_add_number(hit)
+		_puff("spark", hit.position, 44.0, 0.12, Color.WHITE)
 	for blast in sim.blasts:
-		_add_effect(PackedVector2Array([blast.position]), blast.radius,
-				_color(_weapon_def(blast.type_id)), 0.25)
+		var color := _color(_weapon_def(blast.type_id))
+		_puff("glow", blast.position, blast.radius * 3.0, 0.25, color)
+		_puff("fire", blast.position, blast.radius * 2.0, 0.3, color)
+	for death in sim.deaths:
+		var size: float = death.radius * 5.0
+		_puff("smoke", death.position, size, 0.6, Color(0.6, 0.6, 0.7))
+		_puff("fire", death.position, size, 0.35, Color("#ffab40"))
+		if death.boss:
+			_puff("glow", death.position, size * 2.0, 0.5, Color("#ffe082"))
 	for links in sim.arcs:
-		_add_effect(links, 0.0, Color("#fff176"), 0.15)
+		for i in links.size() - 1:
+			_add_effect("bolt", links[i], links[i + 1], 60.0, 0.15, Color("#fff176"))
 	for attack in sim.zone_attacks:
 		var from: Vector2 = attack.from
+		var struck := Vector2(from.x, sim.zone_y)
 		if attack.ranged:
-			_add_effect(PackedVector2Array([from, Vector2(from.x, sim.zone_y)]), 0.0,
-					Color("#ff5252"), 0.2)
-		_add_effect(PackedVector2Array([Vector2(from.x, sim.zone_y)]), 36.0, Color("#ff7043"), 0.3)
+			_add_effect("bolt", from, struck, 34.0, 0.2, Color("#ff5252"))
+		_puff("fire", struck, 110.0, 0.3, Color("#ff7043"))
 
 
 ## Slot of the turret under a point in board coordinates, or -1.
@@ -62,6 +80,8 @@ func _process(delta: float) -> void:
 	_clock += delta
 	for effect in _effects:
 		effect.left = maxf(effect.left - delta, 0.0)
+	for id: String in _recoil:
+		_recoil[id] = maxf(_recoil[id] - delta, 0.0)
 	for number in _numbers:
 		if number.left > 0.0:
 			number.left -= delta
@@ -72,8 +92,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if sim == null:
 		return
-	for star in _stars:
-		draw_circle(star, 1.5, Color(1, 1, 1, 0.25))
+	_draw_stars()
 	_draw_zone()
 	_draw_platforms()
 	_draw_character()
@@ -85,6 +104,15 @@ func _draw() -> void:
 	if aim != null:
 		draw_arc(aim, 26.0, 0.0, TAU, 32, Color(1, 1, 1, 0.8), 3.0)
 		draw_circle(aim, 4.0, Color.WHITE)
+
+
+## Stars drift down in three speeds, so the sky has some depth.
+func _draw_stars() -> void:
+	for i in _stars.size():
+		var layer := i % 3 + 1
+		var at := _stars[i]
+		at.y = wrapf(at.y + _clock * 6.0 * layer, -400.0, 1000.0)
+		draw_circle(at, 0.6 * layer, Color(1, 1, 1, 0.1 * layer))
 
 
 func _draw_zone() -> void:
@@ -112,56 +140,77 @@ func _draw_platforms() -> void:
 	for i in sim.slot_positions.size():
 		var at := sim.slot_positions[i]
 		var locked := i >= sim.unlocked_slots
-		draw_rect(Rect2(at + Vector2(-34, 22), Vector2(68, 12)),
-				Color("#222842") if locked else Color("#5a679c"))
+		_sprite(_art.platform.texture, at, _art.platform.width, 0.0,
+				Color(0.22, 0.24, 0.36) if locked else Color(0.5, 0.55, 0.75))
 		if locked:
-			draw_line(at + Vector2(-9, 3), at + Vector2(9, 21), Color("#3a4266"), 4.0)
-			draw_line(at + Vector2(9, 3), at + Vector2(-9, 21), Color("#3a4266"), 4.0)
+			draw_line(at + Vector2(-9, -9), at + Vector2(9, 9), Color("#8089b0"), 4.0)
+			draw_line(at + Vector2(9, -9), at + Vector2(-9, 9), Color("#8089b0"), 4.0)
 			continue
 		var tower := sim.towers[i]
 		if tower == null:
 			continue
-		var color := _color(tower.def)
-		draw_rect(Rect2(at + Vector2(-10, -4), Vector2(20, 28)), color.darkened(0.45))
-		draw_circle(at + Vector2(0, -10), 20.0, color)
+		_draw_turret(tower)
 		for pip in tower.level:
-			draw_circle(at + Vector2((pip - (tower.level - 1) / 2.0) * 14.0, 44.0), 4.0, Color.WHITE)
+			draw_circle(at + Vector2((pip - (tower.level - 1) / 2.0) * 14.0, 46.0), 4.0, Color.WHITE)
 
 
+## Turret images point up; they turn to whatever they last shot at.
+func _draw_turret(tower: Tower) -> void:
+	var look: Dictionary = _art.towers[tower.type_id]
+	var angle: float = _facing.get(tower.type_id, -PI / 2.0)
+	# A beam follows its target while it burns.
+	if tower.beam_left > 0.0 and not tower.beam_targets.is_empty():
+		angle = tower.position.direction_to(tower.beam_targets[0].position).angle()
+		# Stays there when the beam turns off.
+		_facing[tower.type_id] = angle
+	var forward := Vector2.from_angle(angle)
+	var recoil: float = _recoil.get(tower.type_id, 0.0) / RECOIL_TIME
+	var color := _color(tower.def) if look.get("tint", false) else Color.WHITE
+	_sprite(look.texture, tower.position - forward * 8.0 * recoil, look.width, angle + PI / 2.0,
+			color.lightened(0.25))
+	if recoil > 0.0:
+		_sprite(_art.fx.muzzle, tower.position + forward * 50.0, 60.0, angle + PI / 2.0,
+				Color(_color(tower.def), recoil))
+	if look.get("sparks", false):
+		_sprite(_art.fx.spark, tower.position, 50.0 + sin(_clock * 18.0) * 14.0, _clock * 3.0,
+				_color(tower.def))
+
+
+## The soldier image faces right.
 func _draw_character() -> void:
 	var at := sim.character.position
-	var color := _color(sim.character.def)
-	var direction := Vector2.UP
+	var angle: float = _facing.get(Modifiers.CHARACTER, -PI / 2.0)
 	if aim != null:
-		direction = at.direction_to(aim)
-	draw_rect(Rect2(at + Vector2(-13, 6), Vector2(26, 34)), Color("#26334f"))
-	draw_circle(at + Vector2(0, -4), 15.0, Color("#e0f7fa"))
-	draw_line(at + Vector2(0, 14), at + Vector2(0, 14) + direction * 42.0, color, 10.0)
+		angle = at.angle_to_point(aim)
+	var forward := Vector2.from_angle(angle)
+	var recoil: float = _recoil.get(Modifiers.CHARACTER, 0.0) / RECOIL_TIME
+	draw_circle(at, 34.0, Color(_color(sim.character.def), 0.25))
+	_sprite(_art.character.texture, at - forward * 5.0 * recoil, _art.character.width, angle)
+	if recoil > 0.0:
+		_sprite(_art.fx.muzzle, at + forward * 46.0, 54.0, angle + PI / 2.0,
+				Color(_color(sim.character.def), recoil))
 
 
 func _draw_enemy(enemy: Enemy) -> void:
-	var def: Dictionary = sim.data.enemies[enemy.type_id]
+	var look: Dictionary = _art.enemies[enemy.type_id]
 	# Fade in at the top, so nothing pops into view on tall screens.
 	var alpha := clampf((enemy.position.y + 50.0) / 120.0, 0.0, 1.0)
-	var color := Color(_color(def), alpha)
 	var at := enemy.position
 	var r := enemy.radius
 	if enemy.attack_type == "crash":
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-r * 0.8, -r * 0.2),
-				at + Vector2(0, -r * 3.2), at + Vector2(r * 0.8, -r * 0.2)]),
-				Color(1.0, 0.55, 0.2, 0.35 * alpha))
-	if enemy.attack_type == "ranged" and not enemy.is_boss:
-		draw_colored_polygon(PackedVector2Array([at + Vector2(-r, -r * 0.7),
-				at + Vector2(r, -r * 0.7), at + Vector2(0, r)]), color)
-	else:
-		draw_circle(at, r, color)
-		draw_circle(at + Vector2(-r * 0.35, r * 0.15), r * 0.18, Color(0, 0, 0, alpha))
-		draw_circle(at + Vector2(r * 0.35, r * 0.15), r * 0.18, Color(0, 0, 0, alpha))
-	if enemy.type_id == "armored":
-		draw_arc(at, r + 3.0, 0.0, TAU, 28, Color(1, 1, 1, alpha), 4.0)
+		var flicker := 1.0 + sin(_clock * 30.0 + enemy.uid) * 0.2
+		_sprite(_art.fx.muzzle, at + Vector2(0, -r * 1.8), r * 2.6 * flicker, 0.0,
+				Color(1.0, 0.55, 0.2, 0.7 * alpha))
+	# Spinning craft turn; ships sway a little as they fly.
+	var angle: float = (_clock * look.spin + enemy.uid if look.has("spin")
+			else sin(_clock * 2.0 + enemy.uid) * 0.08)
+	var color := Color(look.get("tint", "#ffffff") as String, alpha)
+	if enemy.slow_left > 0.0:
+		color = color * Color(0.6, 0.8, 1.0)
+	_sprite(look.texture, at, r * 2.5, angle, color)
 	if enemy.regen > 0.0:
-		draw_line(at + Vector2(-6, -r * 0.45), at + Vector2(6, -r * 0.45), Color.WHITE, 3.0)
-		draw_line(at + Vector2(0, -r * 0.45 - 6), at + Vector2(0, -r * 0.45 + 6), Color.WHITE, 3.0)
+		draw_line(at + Vector2(-6, 0), at + Vector2(6, 0), Color(0.6, 1.0, 0.6, alpha), 3.0)
+		draw_line(at + Vector2(0, -6), at + Vector2(0, 6), Color(0.6, 1.0, 0.6, alpha), 3.0)
 	if enemy.slow_left > 0.0:
 		draw_arc(at, r + 6.0, 0.0, TAU, 28, Color("#b3e5fc", 0.8), 2.0)
 	if enemy.hp < enemy.max_hp:
@@ -174,10 +223,10 @@ func _draw_enemy(enemy: Enemy) -> void:
 
 func _draw_shots() -> void:
 	for shot in sim.projectiles:
-		var color := _color(_weapon_def(shot.type_id))
-		var tail := shot.position - shot.previous.direction_to(shot.position) * 26.0
-		draw_line(tail, shot.position, Color(color, 0.6), 4.0)
-		draw_circle(shot.position, 9.0 if shot.splash > 0.0 else 5.0, color)
+		var look: Dictionary = (_art.character if shot.type_id == Modifiers.CHARACTER
+				else _art.towers[shot.type_id]).shot
+		var direction := shot.previous.direction_to(shot.position)
+		_sprite(look.texture, shot.position, look.width, direction.angle() + PI / 2.0)
 	for tower in sim.towers:
 		if tower == null or tower.beam_left <= 0.0:
 			continue
@@ -188,8 +237,9 @@ func _draw_shots() -> void:
 			# While paused on a card, a dead or reused enemy can still be listed.
 			if not enemy.alive or enemy.uid != tower.beam_uids[i]:
 				continue
-			draw_line(tower.position + Vector2(0, -10), enemy.position, Color(color, 0.55), width * 2.0)
-			draw_line(tower.position + Vector2(0, -10), enemy.position, Color.WHITE, width * 0.5)
+			draw_line(tower.position, enemy.position, Color(color, 0.55), width * 2.0)
+			draw_line(tower.position, enemy.position, Color.WHITE, width * 0.5)
+			_sprite(_art.fx.glow, enemy.position, 90.0, 0.0, color)
 
 
 func _draw_effects() -> void:
@@ -197,10 +247,18 @@ func _draw_effects() -> void:
 		if effect.left <= 0.0:
 			continue
 		var fade: float = effect.left / effect.time
-		if effect.points.size() == 1:
-			draw_circle(effect.points[0], effect.radius, Color(effect.color, fade * 0.5))
-		else:
-			draw_polyline(effect.points, Color(effect.color, fade), 4.0)
+		var color := Color(effect.color, fade)
+		if effect.from == effect.to:
+			_sprite(effect.texture, effect.from, effect.width + effect.grow * (1.0 - fade),
+					effect.angle, color)
+			continue
+		# A bolt: the upright image stretched from one point to the other.
+		var along: Vector2 = effect.to - effect.from
+		draw_set_transform((effect.from + effect.to) / 2.0, along.angle() + PI / 2.0)
+		draw_texture_rect(_texture(effect.texture),
+				Rect2(-effect.width / 2.0, -along.length() / 2.0, effect.width, along.length()),
+				false, color)
+		draw_set_transform(Vector2.ZERO)
 
 
 func _draw_numbers() -> void:
@@ -210,14 +268,39 @@ func _draw_numbers() -> void:
 			_text(number.position, number.text, number.size, color)
 
 
-func _add_effect(points: PackedVector2Array, radius: float, color: Color, time: float) -> void:
+## A cloud or flash that grows while it fades.
+func _puff(kind: String, at: Vector2, width: float, time: float, color: Color) -> void:
+	_add_effect(kind, at, at, width, time, color)
+
+
+func _add_effect(kind: String, from: Vector2, to: Vector2, width: float, time: float,
+		color: Color) -> void:
 	var effect := _effects[_next_effect]
 	_next_effect = (_next_effect + 1) % MAX_EFFECTS
-	effect.points = points
-	effect.radius = radius
+	effect.texture = _art.fx[kind]
+	effect.from = from
+	effect.to = to
+	effect.width = width * 0.6 if from == to else width
+	effect.grow = width * 0.4
+	effect.angle = randf() * TAU
 	effect.color = color
 	effect.time = time
 	effect.left = time
+
+
+## An image centred on a point, scaled to `width` and turned by `angle`.
+func _sprite(file: String, at: Vector2, width: float, angle := 0.0, color := Color.WHITE) -> void:
+	var texture := _texture(file)
+	var size := texture.get_size() * (width / texture.get_width())
+	draw_set_transform(at, angle)
+	draw_texture_rect(texture, Rect2(-size / 2.0, size), false, color)
+	draw_set_transform(Vector2.ZERO)
+
+
+func _texture(file: String) -> Texture2D:
+	if not _textures.has(file):
+		_textures[file] = Art.texture(file)
+	return _textures[file]
 
 
 ## Colour and size say whether the hit exploited a weakness or met a resistance.

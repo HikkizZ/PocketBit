@@ -1,0 +1,53 @@
+{
+	"character": {"texture": "sprites/towerDefense_tile246.png", "width": 190,
+		"shot": {"texture": "sprites/laserBlue01.png", "width": 12}},
+	"platform": {"texture": "sprites/towerDefense_tile181.png", "width": 104},
+	"towers": {
+		"pulse":   {"texture": "sprites/towerDefense_tile203.png", "width": 110, "tint": true,
+			"shot": {"texture": "sprites/laserBlue16.png", "width": 11}},
+		"mortar":  {"texture": "sprites/towerDefense_tile250.png", "width": 104,
+			"shot": {"texture": "sprites/towerDefense_tile274.png", "width": 74}},
+		"missile": {"texture": "sprites/towerDefense_tile205.png", "width": 108,
+			"shot": {"texture": "sprites/towerDefense_tile251.png", "width": 64}},
+		"cryo":    {"texture": "sprites/towerDefense_tile226.png", "width": 110, "tint": true,
+			"shot": {"texture": "sprites/laserBlue08.png", "width": 30}},
+		"arc":     {"texture": "sprites/towerDefense_tile227.png", "width": 110, "tint": true, "sparks": true,
+			"shot": {"texture": "sprites/towerDefense_tile272.png", "width": 60}},
+		"laser":   {"texture": "sprites/towerDefense_tile249.png", "width": 104}
+	},
+	"enemies": {
+		"normal":   {"texture": "sprites/enemyGreen1.png"},
+		"fast":     {"texture": "sprites/ufoYellow.png", "spin": 5.0},
+		"armored":  {"texture": "sprites/enemyBlack4.png"},
+		"regen":    {"texture": "sprites/ufoRed.png", "spin": 1.2},
+		"gunner":   {"texture": "sprites/enemyBlue3.png"},
+		"miniboss": {"texture": "sprites/enemyBlack5.png", "tint": "#d9a6ff"},
+		"boss":     {"texture": "sprites/enemyRed5.png"}
+	},
+	"fx": {
+		"glow": "fx/circle_05.png",
+		"bolt": "fx/spark_05.png",
+		"muzzle": "fx/muzzle_01.png",
+		"smoke": "fx/smoke_04.png",
+		"fire": "fx/fire_01.png",
+		"spark": "fx/star_06.png"
+	},
+	"sounds": {
+		"shot_character": {"file": "sounds/laserSmall_000.ogg", "db": -16, "gap": 0.12},
+		"shot_pulse":     {"file": "sounds/laserSmall_002.ogg", "db": -16, "gap": 0.12},
+		"shot_mortar":    {"file": "sounds/laserLarge_000.ogg", "db": -12, "gap": 0.2},
+		"shot_missile":   {"file": "sounds/laserLarge_001.ogg", "db": -14, "gap": 0.2},
+		"shot_cryo":      {"file": "sounds/laserRetro_000.ogg", "db": -14, "gap": 0.15},
+		"shot_arc":       {"file": "sounds/laserRetro_002.ogg", "db": -14, "gap": 0.15},
+		"shot_laser":     {"file": "sounds/laserLarge_002.ogg", "db": -12, "gap": 0.2},
+		"blast":      {"file": "sounds/explosionCrunch_000.ogg", "db": -10, "gap": 0.12},
+		"death":      {"file": "sounds/explosionCrunch_000.ogg", "db": -16, "gap": 0.1},
+		"boss_death": {"file": "sounds/lowFrequency_explosion_000.ogg", "db": -2, "gap": 0.5, "solo": true},
+		"zone_hit":   {"file": "sounds/impactMetal_002.ogg", "db": -6, "gap": 0.15},
+		"level_up":   {"file": "sounds/confirmation_001.ogg", "db": -4, "gap": 0.2},
+		"card":       {"file": "sounds/select_001.ogg", "db": 0, "gap": 0.05},
+		"click":      {"file": "sounds/click_001.ogg", "db": -4, "gap": 0.05},
+		"won":        {"file": "sounds/confirmation_004.ogg", "db": 0, "gap": 1.0, "solo": true},
+		"lost":       {"file": "sounds/explosionCrunch_001.ogg", "db": -4, "gap": 1.0, "solo": true}
+	}
+}

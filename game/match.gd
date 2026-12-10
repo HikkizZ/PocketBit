@@ -17,21 +17,27 @@ var board: BoardView
 var hud: Hud
 var speed := 1
 var paused := false
+var _sfx: Sfx
 var _pending_time := 0.0
 var _reported := false
 
 
-func setup(game: GameSim, title: String) -> void:
+func setup(game: GameSim, title: String, sfx: Sfx = null) -> void:
 	sim = game
+	_sfx = sfx
 	board = BoardView.new()
 	board.sim = sim
 	add_child(board)
 	hud = Hud.new()
 	add_child(hud)
 	hud.setup(title)
-	hud.card_chosen.connect(sim.choose_card)
-	hud.speed_toggled.connect(func() -> void: speed = 3 - speed)
-	hud.pause_toggled.connect(toggle_pause)
+	hud.card_chosen.connect(_choose_card)
+	hud.speed_toggled.connect(func() -> void:
+		speed = 3 - speed
+		_play("click"))
+	hud.pause_toggled.connect(func() -> void:
+		_play("click")
+		toggle_pause())
 	hud.restart_requested.connect(restart_requested.emit)
 	hud.exit_requested.connect(exit_requested.emit)
 
@@ -66,9 +72,13 @@ func _process(delta: float) -> void:
 		_pending_time -= GameSim.TICK
 		sim.step()
 		board.consume_events()
+		_play_events()
+		if sim.phase == GameSim.Phase.CHOOSING:
+			_play("level_up")
 	board.process_mode = Node.PROCESS_MODE_DISABLED if paused else Node.PROCESS_MODE_INHERIT
 	if sim.is_over() and not _reported:
 		_reported = true
+		_play("won" if sim.phase == GameSim.Phase.WON else "lost")
 		ended.emit()
 	hud.refresh(sim, delta, speed, paused)
 
@@ -89,6 +99,27 @@ func _unhandled_input(event: InputEvent) -> void:
 			_aim_at(local.position)
 	elif local is InputEventMouseMotion and board.aim != null:
 		_aim_at(local.position)
+
+
+func _choose_card(index: int) -> void:
+	if sim.choose_card(index):
+		_play("card")
+
+
+func _play_events() -> void:
+	for shot in sim.shots:
+		_play("shot_" + shot.type_id)
+	if not sim.blasts.is_empty():
+		_play("blast")
+	for death in sim.deaths:
+		_play("boss_death" if death.boss else "death")
+	if not sim.zone_attacks.is_empty():
+		_play("zone_hit")
+
+
+func _play(sound: String) -> void:
+	if _sfx != null:
+		_sfx.play(sound)
 
 
 func _aim_at(point: Vector2) -> void:

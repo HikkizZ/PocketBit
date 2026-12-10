@@ -6,6 +6,7 @@ var save_path := SaveGame.PATH
 var progression: Progression
 var menu: Menu
 var game: Match
+var sfx := Sfx.new()
 
 var _mode := ""  # "campaign", "endless" or "daily"
 var _stage_id := ""
@@ -16,6 +17,7 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Color("#0d1020"))
 	# The back button navigates instead of closing the app.
 	get_tree().quit_on_go_back = false
+	add_child(sfx)
 	progression = Progression.new(Progression.load_defs(), SaveGame.load_from(save_path))
 	_open_menu("home")
 
@@ -41,6 +43,7 @@ func _open_menu(screen: String) -> void:
 	menu.endless_chosen.connect(_start.bind("endless", "endless"))
 	menu.daily_chosen.connect(_start.bind("daily", "daily"))
 	menu.purchased.connect(progression.save.write)
+	menu.clicked.connect(sfx.play.bind("click"))
 
 
 func _start(stage_id: String, mode: String) -> void:
@@ -58,7 +61,7 @@ func _start(stage_id: String, mode: String) -> void:
 		menu.queue_free()
 		menu = null
 	game = Match.new()
-	game.setup(GameSim.new(data, run_seed, progression.run_bonuses()), _title())
+	game.setup(GameSim.new(data, run_seed, progression.run_bonuses()), _title(), sfx)
 	add_child(game)
 	game.ended.connect(_record_run)
 	game.restart_requested.connect(_start.bind(stage_id, mode))
