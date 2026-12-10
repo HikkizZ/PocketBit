@@ -39,7 +39,7 @@ func consume_events() -> void:
 		_add_number(hit)
 	for blast in sim.blasts:
 		_add_effect(PackedVector2Array([blast.position]), blast.radius,
-				_color(sim.data.towers[blast.type_id]), 0.25)
+				_color(_weapon_def(blast.type_id)), 0.25)
 	for links in sim.arcs:
 		_add_effect(links, 0.0, Color("#fff176"), 0.15)
 	for attack in sim.zone_attacks:
@@ -174,9 +174,7 @@ func _draw_enemy(enemy: Enemy) -> void:
 
 func _draw_shots() -> void:
 	for shot in sim.projectiles:
-		var def: Dictionary = (sim.character.def if shot.type_id == Modifiers.CHARACTER
-				else sim.data.towers[shot.type_id])
-		var color := _color(def)
+		var color := _color(_weapon_def(shot.type_id))
 		var tail := shot.position - shot.previous.direction_to(shot.position) * 26.0
 		draw_line(tail, shot.position, Color(color, 0.6), 4.0)
 		draw_circle(shot.position, 9.0 if shot.splash > 0.0 else 5.0, color)
@@ -185,7 +183,11 @@ func _draw_shots() -> void:
 			continue
 		var color := _color(tower.def)
 		var width := 7.0 + sin(_clock * 40.0) * 2.0
-		for enemy in tower.beam_targets:
+		for i in tower.beam_targets.size():
+			var enemy := tower.beam_targets[i]
+			# While paused on a card, a dead or reused enemy can still be listed.
+			if not enemy.alive or enemy.uid != tower.beam_uids[i]:
+				continue
 			draw_line(tower.position + Vector2(0, -10), enemy.position, Color(color, 0.55), width * 2.0)
 			draw_line(tower.position + Vector2(0, -10), enemy.position, Color.WHITE, width * 0.5)
 
@@ -243,6 +245,11 @@ func _text(at: Vector2, text: String, size: int, color: Color) -> void:
 	draw_string_outline(font, origin, text, HORIZONTAL_ALIGNMENT_CENTER, 200, size, 6,
 			Color(0, 0, 0, color.a))
 	draw_string(font, origin, text, HORIZONTAL_ALIGNMENT_CENTER, 200, size, color)
+
+
+## Definition of the turret or character that fired.
+func _weapon_def(type_id: String) -> Dictionary:
+	return sim.character.def if type_id == Modifiers.CHARACTER else sim.data.towers[type_id]
 
 
 func _color(def: Dictionary) -> Color:

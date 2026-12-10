@@ -221,6 +221,8 @@ func _fire(tower: Tower, delta: float) -> void:
 func _fire_aimed(tower: Tower) -> void:
 	var count: int = tower.stats().projectiles
 	var direction := tower.position.direction_to(_aim)
+	if direction == Vector2.ZERO:
+		direction = Vector2.UP
 	for i in count:
 		var shot: Projectile = _projectile_pool.acquire()
 		shot.launch_straight(tower, direction.rotated((i - (count - 1) / 2.0) * 0.09))
@@ -231,7 +233,7 @@ func _fire_aimed(tower: Tower) -> void:
 func _burn(tower: Tower, delta: float) -> void:
 	var stats := tower.stats()
 	var step_time := minf(delta, tower.beam_left)
-	var lost := tower.beam_targets.is_empty()
+	var lost: bool = tower.beam_targets.size() < stats.projectiles
 	for i in tower.beam_targets.size():
 		var held := tower.beam_targets[i]
 		lost = lost or not held.alive or held.uid != tower.beam_uids[i]
@@ -460,8 +462,8 @@ func apply_card(id: String) -> void:
 	for effect: Dictionary in def.effects:
 		match effect.stat:
 			"zone_max_hp":
-				zone_max_hp += effect.value
-				zone_hp += effect.value
+				zone_max_hp = maxf(zone_max_hp + effect.value, 1.0)
+				zone_hp = clampf(zone_hp + effect.value, 1.0, zone_max_hp)
 			"zone_repair":
 				zone_hp = minf(zone_hp + zone_max_hp * effect.value, zone_max_hp)
 			_:

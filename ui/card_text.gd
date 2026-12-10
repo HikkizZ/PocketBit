@@ -45,7 +45,7 @@ static func _turret_level(sim: GameSim, type_id: String) -> Dictionary:
 	var lines: Array = [_line("damage", after.damage / float(before.damage) - 1.0),
 			_line("fire_rate", before.cooldown / float(after.cooldown) - 1.0)]
 	if after.has("chains"):
-		lines.append(_line("chains", after.chains - before.chains))
+		lines.append(_line("chains", after.chains - before.get("chains", 0)))
 	if after.has("duration"):
 		lines.append(_line("duration", after.duration / float(before.duration) - 1.0))
 	return {"title": _tower_name(type_id), "subtitle": _tr("TURRET_LEVEL") % next,

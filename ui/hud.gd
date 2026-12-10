@@ -98,7 +98,7 @@ func _fill_cards(sim: GameSim) -> void:
 		var button := Button.new()
 		button.custom_minimum_size.y = 220.0
 		button.focus_mode = Control.FOCUS_NONE
-		button.pressed.connect(card_chosen.emit.bind(i))
+		button.pressed.connect(_choose.bind(i))
 		_card_box.add_child(button)
 		card_buttons.append(button)
 
@@ -111,6 +111,12 @@ func _fill_cards(sim: GameSim) -> void:
 		_label(lines, 22, Color("#90a4ae")).text = card.subtitle
 		for line: Dictionary in card.lines:
 			_label(lines, 26, GOOD if line.good else BAD).text = line.text
+
+
+## Forgetting the offer makes the next one rebuild and guard, even if it is identical.
+func _choose(index: int) -> void:
+	_shown_offer.clear()
+	card_chosen.emit(index)
 
 
 func _build_top(root: Control) -> void:

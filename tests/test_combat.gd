@@ -114,3 +114,34 @@ func test_damage_report_counts_only_hit_points_removed() -> void:
 	sim.step()
 	check_near(sim.damage_dealt.gun, 1000.0, "no overkill")
 	check_eq(sim.kills, 1, "kill counted")
+
+
+func test_split_beam_picks_up_a_second_target() -> void:
+	var sim := _sim({"damage": 100, "duration": 3.0, "projectiles": 2}, {"beam": true})
+	_place(sim, Vector2(360, 700))
+	Fixtures.run_for(sim, 0.5)
+	var late := _place(sim, Vector2(360, 400))
+	Fixtures.run_for(sim, 1.0)
+	check(late.hp < 1000.0, "the second beam found it, hp %s" % late.hp)
+
+
+func test_a_penalty_never_leaves_a_weapon_without_shots() -> void:
+	var sim := Fixtures.sim({"cards": Fixtures.cards({"jam": Fixtures.card("projectiles", -2)})})
+	sim.apply_card("new:gun")
+	sim.apply_card("jam")
+	check_eq(sim.towers[0].stats().projectiles, 1, "at least one")
+
+
+func test_aiming_at_the_character_itself_still_shoots_away() -> void:
+	var sim := _sim({"range": 1}, {}, {"range": 2000, "projectile_speed": 900})
+	sim.aim_at(sim.character.position)
+	Fixtures.run_for(sim, 5.0)
+	check(sim.projectiles.size() < 5, "shots leave the screen, %d alive" % sim.projectiles.size())
+
+
+func test_a_health_penalty_cannot_end_the_run() -> void:
+	var sim := Fixtures.sim({"cards": Fixtures.cards(
+			{"glass": Fixtures.card("zone_max_hp", -500, {"target": "zone"})})})
+	sim.apply_card("glass")
+	check_near(sim.zone_max_hp, 1.0, "floor")
+	check_near(sim.zone_hp, 1.0, "still standing")

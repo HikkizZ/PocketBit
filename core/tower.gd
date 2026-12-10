@@ -47,7 +47,7 @@ func refresh(modifiers: Modifiers) -> void:
 	result.damage *= _factor(modifiers, "damage")
 	result.range *= _factor(modifiers, "range")
 	result.cooldown /= _factor(modifiers, "fire_rate")
-	result.projectiles = int(result.get("projectiles", 1) + modifiers.bonus("projectiles", type_id))
+	result.projectiles = maxi(1, int(result.get("projectiles", 1) + modifiers.bonus("projectiles", type_id)))
 	result.splash = result.get("splash", 0.0) * _factor(modifiers, "splash")
 	if result.has("duration"):
 		result.duration *= _factor(modifiers, "duration")
