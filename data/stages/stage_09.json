@@ -1,0 +1,15 @@
+{
+	"duration": 540,
+	"zone_hp": 1000,
+	"slots": 4,
+	"level_cap": 20,
+	"xp_base": 16,
+	"xp_growth": 1.17,
+	"threat_per_second": 6.6,
+	"threat_growth_per_minute": 1.16,
+	"hp_growth_per_minute": 1.14,
+	"bosses": [
+		{"level": 10, "type": "miniboss"},
+		{"level": 15, "type": "boss", "damage_taken": {"laser": 1.5, "cryo": 0.6}}
+	]
+}

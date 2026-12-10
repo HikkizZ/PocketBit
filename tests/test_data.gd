@@ -65,3 +65,11 @@ func test_rejects_bad_stage() -> void:
 			{"stage": Fixtures.stage({"bosses": [{"level": 2, "type": "dragon"}]})}), "boss")
 	check("min_time" in _report(
 			{"enemies": {"late": Fixtures.enemy({"min_time": 30})}}), "nothing at the start")
+
+
+func test_every_campaign_stage_and_mode_is_valid() -> void:
+	var ids: Array = Progression.load_defs().stages.duplicate()
+	ids.append_array(["endless", "daily"])
+	for id: String in ids:
+		var data := GameData.load_files(id)
+		check(data.is_valid(), "%s: %s" % [id, "; ".join(data.errors)])

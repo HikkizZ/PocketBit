@@ -74,3 +74,16 @@ func test_tree_data_is_consistent() -> void:
 		check(not defs.tree[id].costs.is_empty(), "costs of " + id)
 		var required: String = defs.tree[id].get("requires", "")
 		check(required.is_empty() or required in defs.tree, "requirement of " + id)
+
+
+func test_daily_seed_and_best_score() -> void:
+	check_eq(Progression.daily_seed("2026-12-10"), Progression.daily_seed("2026-12-10"), "same day")
+	check(Progression.daily_seed("2026-12-10") != Progression.daily_seed("2026-12-11"), "next day")
+	var progression := _progression()
+	check(progression.record_daily("2026-12-10", 100), "first")
+	check(not progression.record_daily("2026-12-10", 90), "lower")
+	check(progression.record_daily("2026-12-11", 50), "a new day starts over")
+	check_eq(progression.save.daily_best, 50, "today's best")
+	check(not progression.is_endless_open(), "closed")
+	progression.record_win("stage_03")
+	check(progression.is_endless_open(), "opened by stage 3")

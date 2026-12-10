@@ -1,5 +1,7 @@
 {
 	"rewards": {"per_kill": 0.2, "per_minute": 4, "win_bonus": 40, "stage_bonus": 0.15},
+	"stages": ["stage_01", "stage_02", "stage_03", "stage_04", "stage_05", "stage_06", "stage_07", "stage_08", "stage_09", "stage_10"],
+	"endless_after": "stage_03",
 	"locked_towers": ["missile", "laser"],
 	"tree": {
 		"unlock_missile": {"costs": [60], "effect": {"type": "unlock", "tower": "missile"}},

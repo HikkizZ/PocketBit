@@ -82,6 +82,34 @@ func reward(kills: int, seconds: float, won: bool, stage_index: int) -> int:
 	return roundi(amount)
 
 
+## Seed shared by every run of the same day ("YYYY-MM-DD").
+static func daily_seed(date: String) -> int:
+	return hash("daily:" + date)
+
+
+## Points of a daily run: kills and seconds survived, plus the health left on a win.
+static func score(sim: GameSim) -> int:
+	var points := sim.kills * 10 + int(sim.time)
+	if sim.phase == GameSim.Phase.WON:
+		points += int(sim.zone_hp)
+	return points
+
+
+## Keeps the best score of `date`; true when this one is the new best.
+func record_daily(date: String, points: int) -> bool:
+	if save.daily_date != date:
+		save.daily_date = date
+		save.daily_best = 0
+	if points <= save.daily_best:
+		return false
+	save.daily_best = points
+	return true
+
+
+func is_endless_open() -> bool:
+	return defs.endless_after in save.stages_won
+
+
 ## A stage is open when it is the first or the one before it has been won.
 func is_stage_open(stage_ids: Array, index: int) -> bool:
 	return index == 0 or stage_ids[index - 1] in save.stages_won

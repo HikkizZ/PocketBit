@@ -51,7 +51,8 @@ func spawn_position() -> Vector2:
 
 func _choose(time: float) -> String:
 	var unlocked: Array[String] = []
-	for id: String in _enemies:
+	# A stage may limit which enemies it uses.
+	for id: String in _stage.get("enemies", _enemies.keys()):
 		var def: Dictionary = _enemies[id]
 		if not def.get("boss", false) and def.min_time <= time:
 			unlocked.append(id)

@@ -51,6 +51,7 @@ var _spawner: Spawner
 var _pending_levels := 0
 var _offers_rolled := 0
 var _bosses_spawned: Array[int] = []
+var _repeats_spawned := 0
 var _aiming := false
 var _aim := Vector2.ZERO
 var _next_uid := 0
@@ -90,6 +91,11 @@ func is_over() -> bool:
 ## Experience needed to go from `from_level` to the next one.
 func xp_needed(from_level: int) -> int:
 	return roundi(data.stage.xp_base * pow(data.stage.xp_growth, from_level - 1))
+
+
+## An endless stage has no clock to beat: it only ends when the zone falls.
+func is_endless() -> bool:
+	return data.stage.get("endless", false)
 
 
 func level_cap() -> int:
@@ -137,7 +143,7 @@ func step(delta := TICK) -> void:
 	if phase != Phase.PLAYING:
 		return
 	time += delta
-	if time < data.stage.duration:
+	if time < data.stage.duration or is_endless():
 		for type_id in _spawner.advance(time, delta):
 			spawn_enemy(type_id, _spawner.spawn_position())
 	_move_enemies(delta)
@@ -396,13 +402,21 @@ func _spawn_due_bosses() -> void:
 			var overrides := {}
 			if event.has("damage_taken"):
 				overrides["damage_taken"] = event.damage_taken
-			spawn_enemy(event.type, Vector2(Spawner.WIDTH / 2.0, Spawner.SPAWN_Y), overrides)
+			_spawn_boss(event.type, overrides)
+	var repeat: Dictionary = data.stage.get("repeat_boss", {})
+	if not repeat.is_empty() and time >= repeat.every * (_repeats_spawned + 1):
+		_repeats_spawned += 1
+		_spawn_boss(repeat.type, {})
+
+
+func _spawn_boss(type_id: String, overrides: Dictionary) -> void:
+	spawn_enemy(type_id, Vector2(Spawner.WIDTH / 2.0, Spawner.SPAWN_Y), overrides)
 
 
 func _check_end() -> void:
 	if zone_hp <= 0.0:
 		phase = Phase.LOST
-	elif time >= data.stage.duration and not enemies.any(
+	elif not is_endless() and time >= data.stage.duration and not enemies.any(
 			func(e: Enemy) -> bool: return e.is_boss):
 		phase = Phase.WON
 	else:

@@ -1,0 +1,16 @@
+{
+	"duration": 540,
+	"zone_hp": 1000,
+	"slots": 4,
+	"level_cap": 20,
+	"xp_base": 16,
+	"xp_growth": 1.17,
+	"threat_per_second": 6.2,
+	"threat_growth_per_minute": 1.16,
+	"hp_growth_per_minute": 1.13,
+	"enemies": ["normal", "armored", "regen"],
+	"bosses": [
+		{"level": 10, "type": "miniboss", "damage_taken": {"kinetic": 1.5, "cryo": 0.6}},
+		{"level": 16, "type": "miniboss", "damage_taken": {"explosive": 1.5, "cryo": 0.6}}
+	]
+}

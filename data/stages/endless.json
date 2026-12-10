@@ -1,0 +1,16 @@
+{
+	"duration": 540,
+	"endless": true,
+	"zone_hp": 1000,
+	"slots": 4,
+	"level_cap": 30,
+	"xp_base": 16,
+	"xp_growth": 1.17,
+	"threat_per_second": 5.0,
+	"threat_growth_per_minute": 1.18,
+	"hp_growth_per_minute": 1.14,
+	"bosses": [
+		{"level": 10, "type": "miniboss"}
+	],
+	"repeat_boss": {"every": 180, "type": "boss"}
+}

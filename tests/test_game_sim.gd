@@ -68,3 +68,22 @@ func test_shipped_stage_is_lost_without_choosing_turrets() -> void:
 			sim.phase = GameSim.Phase.PLAYING
 		sim.step()
 	check_eq(sim.phase, GameSim.Phase.LOST, "the character alone is not enough")
+
+
+func test_endless_stage_never_ends_in_a_win_and_repeats_its_boss() -> void:
+	var sim := Fixtures.sim({
+			"enemies": {"grunt": Fixtures.enemy(), "big": Fixtures.enemy({"boss": true, "speed": 1})},
+			"stage": Fixtures.stage({"duration": 2, "endless": true,
+					"repeat_boss": {"every": 3, "type": "big"}})})
+	Fixtures.run_for(sim, 7.0)
+	check_eq(sim.phase, GameSim.Phase.PLAYING, "still running past the clock")
+	check_eq(sim.enemies.filter(func(e: Enemy) -> bool: return e.is_boss).size(), 2, "two bosses")
+
+
+func test_stage_limits_the_enemies_that_appear() -> void:
+	var sim := Fixtures.sim({
+			"enemies": {"grunt": Fixtures.enemy(), "other": Fixtures.enemy()},
+			"stage": Fixtures.stage({"enemies": ["other"], "threat_per_second": 40})})
+	Fixtures.run_for(sim, 3.0)
+	check(not sim.enemies.is_empty(), "something spawned")
+	check(sim.enemies.all(func(e: Enemy) -> bool: return e.type_id == "other"), "only that one")

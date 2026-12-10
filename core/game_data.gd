@@ -160,9 +160,14 @@ func _validate_stage() -> void:
 		return
 	if base.get("slots") is Array and stage.slots > base.slots.size():
 		errors.append("stage: more slots than the base has")
-	if errors.is_empty() and not enemies.values().any(
-			func(def: Dictionary) -> bool: return def.min_time <= 0 and not def.get("boss", false)):
-		errors.append("enemies: need a non-boss enemy with min_time 0")
+	_check_stage_enemies()
+	_check_flags_and_color(stage, ["endless"], "stage")
+	if stage.has("repeat_boss"):
+		var repeat: Variant = stage.repeat_boss
+		if repeat is Dictionary and enemies.has(repeat.get("type")):
+			_check_numbers(repeat, {"every": 1.0}, "stage repeat_boss")
+		else:
+			errors.append("stage: repeat_boss with unknown type")
 	if not stage.get("bosses", []) is Array:
 		errors.append("stage: bosses must be a list")
 		return
@@ -172,6 +177,16 @@ func _validate_stage() -> void:
 			continue
 		_check_numbers(event, {"level": 1.0}, "stage boss")
 		_check_damage_taken(event, "stage boss")
+
+
+func _check_stage_enemies() -> void:
+	var ids: Variant = stage.get("enemies", enemies.keys())
+	if not (ids is Array and ids.all(func(id: Variant) -> bool: return enemies.has(id))):
+		errors.append("stage: enemies must be a list of known enemies")
+		return
+	if errors.is_empty() and not ids.any(func(id: String) -> bool:
+			return enemies[id].min_time <= 0 and not enemies[id].get("boss", false)):
+		errors.append("stage: needs a non-boss enemy with min_time 0")
 
 
 func _validate_cards() -> void:
